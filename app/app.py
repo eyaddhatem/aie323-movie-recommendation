@@ -1,4 +1,4 @@
-import os, sys
+import os, re, sys
 import numpy as np, pandas as pd, streamlit as st
 _here = os.path.dirname(os.path.abspath(__file__))
 for _p in (os.path.join(_here, "src"), os.path.join(os.path.dirname(_here), "src")):   # static bundle (src/ next to app.py) or repo (app/ and src/ side by side)
@@ -145,7 +145,7 @@ def _gemini_key():
                 k = f.read().strip()
         except OSError:
             k = ""
-    return k if k.startswith("AIza") else ""
+    return k if re.fullmatch(r"(AIza|AQ\.)[A-Za-z0-9_.-]{20,}", k) else ""   # Google keys: classic AIza... or the newer AQ.... format
 
 with tab3:
     st.subheader("Data-mining assistant bot")

@@ -39,7 +39,7 @@ def test_numpy_normalize_matches_sklearn():
 
 def test_no_api_key_in_bundle(bundle):
     import re
-    assert not re.search(r"AIza[0-9A-Za-z_-]{30,}", bs.HEAD + json.dumps(bundle) + bs.TAIL)
+    assert not re.search(r"(AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_.-]{30,})", bs.HEAD + json.dumps(bundle) + bs.TAIL)
 
 
 def test_page_loads_owner_key_file_at_startup():

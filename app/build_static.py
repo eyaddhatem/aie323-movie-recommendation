@@ -54,7 +54,7 @@ for (const [path, v] of Object.entries(bundle)) {
   if (v.b64) { const bin = atob(v.b64); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); files[path] = { data: arr }; }
   else files[path] = { data: v.text };
 }
-try { const k = await fetch("gemini_key.txt", { cache: "no-store" }); if (k.ok) { const t = (await k.text()).trim(); if (t.startsWith("AIza")) files["gemini_key.txt"] = { data: t }; } } catch (e) {}
+try { const k = await fetch("gemini_key.txt", { cache: "no-store" }); if (k.ok) { const t = (await k.text()).trim(); if (/^(AIza|AQ\\.)[A-Za-z0-9_.-]{20,}$/.test(t)) files["gemini_key.txt"] = { data: t }; } } catch (e) {}
 mount({ requirements: ["pandas", "numpy", "scipy"], entrypoint: "app.py", files }, document.getElementById("root"));
 </script></body></html>'''
 
@@ -91,7 +91,7 @@ def make_bundle(root=ROOT):
 
 def build(out=os.path.join(ROOT, "app", "static", "index.html")):
     html = HEAD + json.dumps(make_bundle()) + TAIL
-    if re.search(r"AIza[0-9A-Za-z_-]{30,}", html):   # Google API keys look like AIza + 35 characters: refuse to publish one
+    if re.search(r"(AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_.-]{30,})", html):   # Google API keys (AIza... or AQ....): refuse to publish one
         raise ValueError("An API key appears in the bundle; remove it before building.")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
