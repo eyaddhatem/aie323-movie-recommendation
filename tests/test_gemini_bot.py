@@ -112,3 +112,43 @@ def test_greetings_get_a_friendly_help_reply(assistant):
     assert "أهلاً" in GeminiBot(assistant).reply("مرحبا")["text"]
     assert calls == []                                          # greetings never call Gemini
     assert small_talk_reply("hi, which model is best?") is None   # real questions still go to the assistant
+
+
+def test_arabic_questions_reach_the_verified_assistant(assistant):
+    from gemini_bot import to_english_intent
+    assert to_english_intent("قولي احسن فيلم") == "What is the best rated movie with at least 100 ratings?"
+    assert to_english_intent("احسن نوع افلام") == "Which genre has the highest average rating?"
+    assert to_english_intent("انهي موديل احسن؟") == "Which model has the best NDCG@10?"
+    assert to_english_intent("which model is best?") is None
+    out = GeminiBot(assistant).reply("قولي احسن فيلم")            # no Gemini: verified answer, not "no match"
+    assert out["source"] == "assistant" and "Shawshank" in out["text"]
+
+
+def _status_transport(statuses, ok_text="The project results do not cover that.", calls=None):
+    """Fake Gemini that fails with the given HTTP statuses in order, then answers."""
+    from gemini_bot import GeminiHTTPError
+    seq = list(statuses)
+    def transport(url, headers, payload, timeout):
+        if calls is not None: calls.append(url.split("/models/")[1].split(":")[0])
+        if seq:
+            raise GeminiHTTPError(seq.pop(0), "test error")
+        return {"candidates": [{"content": {"parts": [{"text": ok_text}]}}]}
+    return transport
+
+
+def test_busy_gemini_is_retried_then_falls_back_to_other_models(assistant):
+    from gemini_bot import FALLBACK_MODELS
+    calls = []
+    out = GeminiBot(assistant, api_key="K", model="m1", transport=_status_transport([503], calls=calls), retry_wait=0).reply("What is the weather?")
+    assert out["source"] == "gemini" and calls == ["m1", "m1"]                 # one retry on the same model
+    calls = []
+    out = GeminiBot(assistant, api_key="K", model="m1", transport=_status_transport([503, 503], calls=calls), retry_wait=0).reply("What is the weather?")
+    assert out["source"] == "gemini" and calls[:2] == ["m1", "m1"] and calls[2] == FALLBACK_MODELS[0] and FALLBACK_MODELS[0] in out["note"]
+    calls = []
+    out = GeminiBot(assistant, api_key="K", model="gone", transport=_status_transport([404], calls=calls), retry_wait=0).reply("What is the weather?")
+    assert out["source"] == "gemini" and calls == ["gone", FALLBACK_MODELS[0]]   # unknown model name: next model
+    out = GeminiBot(assistant, api_key="K", transport=_status_transport([503] * 10), retry_wait=0).reply("How many users are there?")
+    assert out["source"] == "assistant" and "busy" in out["note"] and "610" in out["text"]
+    calls = []
+    out = GeminiBot(assistant, api_key="BAD", transport=_status_transport([400] * 10, calls=calls), retry_wait=0).reply("How many users are there?")
+    assert out["source"] == "assistant" and len(calls) == 1 and "rejected the key" in out["note"]   # bad key: no retries

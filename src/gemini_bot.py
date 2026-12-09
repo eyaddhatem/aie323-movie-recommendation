@@ -12,6 +12,41 @@ import os
 import re
 
 DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+# Tried in order when the chosen model is busy (503/429) or unavailable (404). Google renames models often.
+FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]
+
+# Arabic questions are mapped to the English question the verified assistant understands (first match wins).
+# Gemini still replies in Arabic; without Gemini the verified answer is shown.
+ARABIC_INTENTS = [
+    (r"(رشح|رشّح|اقترح|انصحني|اختار).{0,12}(لي|ليا|ليّ)|(أفلام|افلام) (لي|ليا)|اتفرج على ايه|أشوف ايه|اشوف ايه", "Recommend movies for me"),
+    (r"(شبه|يشبه|مشابه|زي) ", "Which movies are most similar to {rest}"),
+    (r"(مجموع|عنقود|عناقيد|كلاستر|شرائح|جمهور|فئات المستخدمين)", "Describe the user clusters"),
+    (r"(أحسن|احسن|أفضل|افضل|أعلى|اعلى).{0,10}(نوع|تصنيف|جنرا|genre)", "Which genre has the highest average rating?"),
+    (r"(أسوأ|اسوأ|اوحش|أوحش|أقل تقييم|اقل تقييم).{0,10}(فيلم|افلام|أفلام)", "What is the worst rated movie with at least 100 ratings?"),
+    (r"(أحسن|احسن|أفضل|افضل|أعلى تقييم|اعلى تقييم).{0,10}(فيلم|افلام|أفلام)", "What is the best rated movie with at least 100 ratings?"),
+    (r"(أشهر|اشهر|أكثر|اكثر).{0,12}(فيلم|افلام|أفلام|مشاهدة|تقييم)", "What are the most popular movies?"),
+    (r"(أحسن|احسن|أفضل|افضل|انهي|أنهي|اي|أي).{0,10}(موديل|نموذج|خوارزمية|طريقة)", "Which model has the best NDCG@10?"),
+    (r"(نوع|تصنيف|أنواع|انواع)", "Which genre is the most rated?"),
+    (r"(كم|عدد).{0,15}(مستخدم|فيلم|أفلام|افلام|تقييم)|حجم البيانات|البيانات", "How many users, movies and ratings are there and how sparse is the data?"),
+    (r"(متوسط|توزيع).{0,10}(التقييم|التقييمات)", "What is the average rating and the rating distribution?"),
+]
+
+
+def to_english_intent(question):
+    """English question for the verified assistant if `question` is Arabic and matches a known intent, else None."""
+    q = question or ""
+    if not re.search(r"[\u0600-\u06FF]", q):
+        return None
+    for pat, en in ARABIC_INTENTS:
+        m = re.search(pat, q)
+        if m:
+            if "{rest}" in en:
+                rest = re.sub(r"[\u0600-\u06FF؟?]+", " ", q[m.end():]).strip()   # keep the Latin movie title, if any
+                if not rest:
+                    continue
+                en = en.replace("{rest}", rest)
+            return en
+    return None
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 # Questions whose verified answers form the facts sheet Gemini may use.
@@ -96,6 +131,16 @@ def ungrounded_numbers(reply, context, always_ok=range(0, 11)):
     return bad
 
 
+class GeminiHTTPError(RuntimeError):
+    """HTTP error from the Gemini API, with its status code (used to decide whether to retry)."""
+    def __init__(self, status, message):
+        super().__init__(f"Gemini API error {status}: {message}")
+        self.status = int(status)
+
+
+RETRYABLE = {429, 500, 502, 503, 504}   # busy / rate-limited / temporary server errors
+
+
 def _requests_transport(url, headers, payload, timeout):
     import requests
     r = requests.post(url, headers=headers, json=payload, timeout=timeout)
@@ -104,7 +149,7 @@ def _requests_transport(url, headers, payload, timeout):
             msg = r.json().get("error", {}).get("message", "")
         except Exception:
             msg = r.text[:200]
-        raise RuntimeError(f"Gemini API error {r.status_code}: {msg}")
+        raise GeminiHTTPError(r.status_code, msg)
     return r.json()
 
 
@@ -123,7 +168,7 @@ def _browser_transport(url, headers, payload, timeout):
             msg = json.loads(xhr.responseText).get("error", {}).get("message", "")
         except Exception:
             msg = str(xhr.responseText)[:200]
-        raise RuntimeError(f"Gemini API error {xhr.status}: {msg}")
+        raise GeminiHTTPError(xhr.status, msg)
     return json.loads(xhr.responseText)
 
 
@@ -133,12 +178,13 @@ def default_transport():
 
 
 class GeminiBot:
-    def __init__(self, assistant, api_key=None, model=None, transport=None, timeout=30):
+    def __init__(self, assistant, api_key=None, model=None, transport=None, timeout=30, retry_wait=1.5):
         self.a = assistant
         self.api_key = (api_key or "").strip() or None
         self.model = (model or DEFAULT_MODEL).strip()
         self.transport = transport or default_transport()
         self.timeout = timeout
+        self.retry_wait = retry_wait
         self._facts = None
 
     @property
@@ -174,10 +220,53 @@ class GeminiBot:
         payload = {"system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]}, "contents": contents}
         return payload, context
 
+    def _models_to_try(self):
+        return list(dict.fromkeys([self.model] + FALLBACK_MODELS))
+
+    def _call(self, payload):
+        """Call Gemini with retries: a busy model is retried once, then the next model is tried.
+        Returns (text, model). Raises the last error if every model fails."""
+        import time
+        last = None
+        for i, model in enumerate(self._models_to_try()):
+            for attempt in range(2 if i == 0 else 1):
+                try:
+                    data = self.transport(API_URL.format(model=model),
+                                          {"x-goog-api-key": self.api_key, "Content-Type": "application/json"}, payload, self.timeout)
+                    text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"]).strip()
+                    if not text:
+                        raise RuntimeError("Gemini returned an empty answer")
+                    return text, model
+                except GeminiHTTPError as ex:
+                    last = ex
+                    if ex.status in RETRYABLE:
+                        if attempt == 0 and i == 0:
+                            time.sleep(self.retry_wait)
+                        continue                      # retry / next model
+                    if ex.status == 404:
+                        break                         # model name not available: next model
+                    raise                             # bad key, bad request: no point retrying
+                except Exception as ex:
+                    last = ex
+                    break
+        raise last if last else RuntimeError("Gemini did not answer")
+
+    @staticmethod
+    def _friendly(ex):
+        st = getattr(ex, "status", None)
+        if st in (503, 500, 502, 504):
+            return "Gemini is busy right now, showing the verified answer. Try again in a minute."
+        if st == 429:
+            return "Gemini's free quota is used up for the moment, showing the verified answer."
+        if st in (400, 401, 403):
+            return f"Gemini rejected the key ({str(ex)[:120]}), showing the verified answer."
+        return f"Gemini was not reachable ({str(ex)[:120]}), showing the verified answer."
+
     def reply(self, question, history=None, my_ratings=None):
-        """Returns dict(text, evidence, source, note). source is 'gemini' or 'assistant'."""
+        """Returns dict(question, text, evidence, source, note). source is 'gemini' or 'assistant'."""
         my_ratings = my_ratings or {}
-        verified, evidence = self.a.answer(question, my_ratings)
+        routed = to_english_intent(question) or question
+        verified, evidence = self.a.answer(routed, my_ratings)
         base = {"question": question, "text": verified, "evidence": evidence or "no evidence", "source": "assistant", "note": ""}
         if not question.strip():
             return base
@@ -189,13 +278,9 @@ class GeminiBot:
             return base
         payload, context = self.build_request(question, verified, evidence, history, my_ratings)
         try:
-            data = self.transport(API_URL.format(model=self.model),
-                                  {"x-goog-api-key": self.api_key, "Content-Type": "application/json"}, payload, self.timeout)
-            text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"]).strip()
-            if not text:
-                raise RuntimeError("Gemini returned an empty answer")
+            text, model = self._call(payload)
         except Exception as ex:
-            base["note"] = f"Gemini was not reachable ({str(ex)[:160]}), showing the verified answer."
+            base["note"] = self._friendly(ex)
             return base
         bad = ungrounded_numbers(text, context + "\n" + question)
         if bad:
@@ -203,4 +288,4 @@ class GeminiBot:
                             + ", ".join(f"{b:g}" for b in bad[:5]) + "), so the verified answer is shown instead.")
             return base
         return {"question": question, "text": text, "evidence": evidence or "project facts sheet", "source": "gemini",
-                "note": f"Written by Gemini ({self.model}); every number was checked against the project results."}
+                "note": f"Written by Gemini ({model}); every number was checked against the project results."}
