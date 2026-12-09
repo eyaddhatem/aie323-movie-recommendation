@@ -1,7 +1,9 @@
 import os, sys
 import numpy as np, pandas as pd, streamlit as st
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
+_here = os.path.dirname(os.path.abspath(__file__))
+for _p in (os.path.join(_here, "src"), os.path.join(os.path.dirname(_here), "src")):   # deployed layout (src next to app.py) or repo layout (app/ and src/ side by side)
+    if os.path.isdir(_p): sys.path.insert(0, _p)
 from engine import Engine, MODELS, ROOT
 from assistant import Assistant
 
@@ -81,7 +83,7 @@ with tab1:
         tot = sum(sh.values()) or 1
         cl = pd.read_csv(os.path.join(ROOT, "results", "cluster_profiles.csv")); st.subheader("3. Which audience group are you closest to?")
         prof = pd.read_csv(os.path.join(ROOT, "results", "cluster_centroids.csv"), index_col=0)
-        v = pd.Series({gn: sh.get(gn, 0) / tot for gn in prof.columns}); d = ((prof - v) ** 2).sum(1) ** .5; cid = int(d.idxmin())
+        v = pd.Series({gn: sh.get(gn, 0) / tot for gn in prof.columns}); d = ((prof - v) ** 2).sum(axis=1) ** .5; cid = int(d.idxmin())
         row = cl[cl.cluster == cid].iloc[0]
         st.write(f"Closest group: **cluster {cid} ({A.names[cid]})**, over-represented genres: {row.top_genres}. (Distance on genre-share profile; clusters are loose tendencies, silhouette about 0.12.)")
 
