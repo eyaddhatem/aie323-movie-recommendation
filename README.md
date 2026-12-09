@@ -13,7 +13,7 @@ The notebook in this folder is saved with its outputs. Those outputs, `results/`
 ```
 pip install -r app/requirements.txt
 streamlit run app/app.py          # needs data/ and results/ (run the notebook once first)
-python -m pytest -q tests         # 24 tests
+python -m pytest -q tests         # 25 tests
 ```
 
 ## Gemini assistant bot (bonus)
@@ -29,7 +29,7 @@ The Space is a single static `index.html` that runs the app in the browser with 
 - `AIE323_Project5_Full.ipynb` the project notebook (with outputs)
 - `notebooks/` the three earlier notebooks (01 to 03). They are superseded by the single notebook above and kept only for history; numbers in them can differ slightly.
 - `src/` project code: `recsys.py` (split, models, metrics), `engine.py` (recommendations and What-If used by the app), `assistant.py` (grounded assistant), `gemini_bot.py` (Gemini chat bot with number check)
-- `tests/` 24 tests: `test_project.py` (12: leakage, metrics, models, assistant), `test_gemini_bot.py` (8: Gemini bot with a fake Gemini, no key needed), `test_static_build.py` (4: the Space bundle). Run `python -m pytest -q tests` from the project root with `data/` and `results/` in place; the notebook runs them for you
+- `tests/` 25 tests: `test_project.py` (12: leakage, metrics, models, assistant), `test_gemini_bot.py` (9: Gemini bot with a fake Gemini, no key needed), `test_static_build.py` (4: the Space bundle). Run `python -m pytest -q tests` from the project root with `data/` and `results/` in place; the notebook runs them for you
 - `results/` test metrics (`test_*.json`, `test_summary.csv`), tuning grids (UserCF, ItemCF k / shrinkage / damping, SVD factors), candidate-pool check, error analysis by user activity, movie popularity and genre, outlier sensitivity, PCA dimension comparison, clusters, What-If scenarios
 - `figures/` all plots (17 tuning grids, 18 error analysis, 19 PCA dimensions are new)
 - `report/` `AIE323_Project5_Report_EN.pdf` (the report, 4 pages; section 7 covers the app and bonus features), `AIE323_Project5_Code_Explanation_AR.pdf` (Arabic code explanation, written before the fix pass)

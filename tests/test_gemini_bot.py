@@ -100,3 +100,15 @@ def test_browser_transport_used_in_pyodide(assistant, monkeypatch):
     XHR.status, XHR.responseText = 400, json.dumps({"error": {"message": "API key not valid."}})
     out = GeminiBot(assistant, api_key="BAD").reply("How many users are there?")
     assert out["source"] == "assistant" and "API key not valid" in out["note"]
+
+
+def test_greetings_get_a_friendly_help_reply(assistant):
+    from gemini_bot import small_talk_reply
+    calls = []
+    bot = GeminiBot(assistant, api_key="KEY", transport=fake("should not be called", calls))
+    for q in ["hi", "Hello!", "what can you do?", "thanks"]:
+        out = bot.reply(q)
+        assert out["text"].startswith("Hi!") and "NDCG@10" in out["text"]
+    assert "أهلاً" in GeminiBot(assistant).reply("مرحبا")["text"]
+    assert calls == []                                          # greetings never call Gemini
+    assert small_talk_reply("hi, which model is best?") is None   # real questions still go to the assistant

@@ -45,6 +45,25 @@ Strict rules:
 - Reply in the same language as the user's question (English or Arabic), always using Western digits (0-9). Keep answers short:
   at most 6 sentences or a short list."""
 
+_SMALL_TALK = re.compile(
+    r"^\s*(hi+|hello|hey|hiya|yo|good (morning|afternoon|evening)|salam|assalamu? ?alaikum|thanks?( you)?|thank u|ty|ok(ay)?|"
+    r"who are you|what are you|what can you do|help|how (do|can) i use (this|you)|"
+    r"مرحبا|اهلا|أهلا|السلام عليكم|سلام|هاي|شكرا|شكراً|من انت|من أنت|ماذا تستطيع|مساعدة)[\s!.?؟,]*$", re.I)
+
+HELP_EN = ("Hi! I'm the project's assistant bot. I answer from this project's MovieLens data and results only. You can ask, for example: "
+           "\"How many users, movies and ratings are there?\", \"Which model has the best NDCG@10?\", \"Describe the user clusters\", "
+           "\"Which movies are most similar to Toy Story?\" or, after rating 3 movies, \"Recommend movies for me\".")
+HELP_AR = ("أهلاً! أنا مساعد المشروع. أجيب فقط من بيانات MovieLens ونتائج هذا المشروع. جرّب مثلاً: "
+           "\"How many users, movies and ratings are there?\" أو \"Which model has the best NDCG@10?\" أو \"Describe the user clusters\".")
+
+
+def small_talk_reply(question):
+    """Friendly reply for greetings / 'what can you do', or None. Contains no numbers, so it never needs checking."""
+    if not _SMALL_TALK.match(question or ""):
+        return None
+    return HELP_AR if re.search(r"[؀-ۿ]", question) else HELP_EN
+
+
 _NUM = re.compile(r"(?<![\w.])-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.])-?\d+(?:\.\d+)?")
 
 
@@ -162,6 +181,9 @@ class GeminiBot:
         base = {"question": question, "text": verified, "evidence": evidence or "no evidence", "source": "assistant", "note": ""}
         if not question.strip():
             return base
+        greeting = small_talk_reply(question)
+        if greeting:
+            return {**base, "text": greeting, "evidence": "built-in help text", "note": ""}
         if not self.enabled:
             base["note"] = "Gemini is off (no API key), showing the verified answer."
             return base
