@@ -13,12 +13,12 @@ The notebook in this folder is saved with its outputs. Those outputs, `results/`
 ```
 pip install -r app/requirements.txt
 streamlit run app/app.py          # needs data/ and results/ (run the notebook once first)
-python -m pytest -q tests         # 25 tests
+python -m pytest -q tests         # 26 tests
 ```
 
 ## Gemini assistant bot (bonus)
 The "Data-mining assistant" tab is a chat bot (English or Arabic). Each question is answered first by the grounded assistant (`src/assistant.py`), which computes the answer from the data and saved results. With a Gemini API key, `src/gemini_bot.py` lets Gemini turn that verified answer into a conversational reply, using only a facts sheet built by the same assistant code. Every number in Gemini's reply is checked against those facts; if one cannot be traced, the reply is discarded and the verified answer is shown, with a note. Without a key, or if Gemini fails, the bot answers with the verified assistant, so the app always works.
-- Live app: open "Gemini settings" in the assistant tab and paste a key from aistudio.google.com. The key stays in your browser tab and is sent only to Google's Gemini API. No key is stored in the code or the Space.
+- Live (static) Space: add a file named `gemini_key.txt` to the Space containing only the key (Files > Add file > Create a new file). The page loads it at start-up and Gemini switches on for every visitor; there is no key box in the app. On a static Space that file is publicly readable, so use a dedicated key restricted to the Gemini API with a low quota, and delete it after grading. The key is never stored in this GitHub repository (`gemini_key.txt` is git-ignored).
 - Server hosting: set `GEMINI_API_KEY` as a secret instead (see `.streamlit/secrets.toml.example`); never commit a real key.
 - Model: `gemini-3.5-flash-lite` by default; change it in the app or with `GEMINI_MODEL`.
 
@@ -29,7 +29,7 @@ The Space is a single static `index.html` that runs the app in the browser with 
 - `AIE323_Project5_Full.ipynb` the project notebook (with outputs)
 - `notebooks/` the three earlier notebooks (01 to 03). They are superseded by the single notebook above and kept only for history; numbers in them can differ slightly.
 - `src/` project code: `recsys.py` (split, models, metrics), `engine.py` (recommendations and What-If used by the app), `assistant.py` (grounded assistant), `gemini_bot.py` (Gemini chat bot with number check)
-- `tests/` 25 tests: `test_project.py` (12: leakage, metrics, models, assistant), `test_gemini_bot.py` (9: Gemini bot with a fake Gemini, no key needed), `test_static_build.py` (4: the Space bundle). Run `python -m pytest -q tests` from the project root with `data/` and `results/` in place; the notebook runs them for you
+- `tests/` 26 tests: `test_project.py` (12: leakage, metrics, models, assistant), `test_gemini_bot.py` (9: Gemini bot with a fake Gemini, no key needed), `test_static_build.py` (5: the Space bundle). Run `python -m pytest -q tests` from the project root with `data/` and `results/` in place; the notebook runs them for you
 - `results/` test metrics (`test_*.json`, `test_summary.csv`), tuning grids (UserCF, ItemCF k / shrinkage / damping, SVD factors), candidate-pool check, error analysis by user activity, movie popularity and genre, outlier sensitivity, PCA dimension comparison, clusters, What-If scenarios
 - `figures/` all plots (17 tuning grids, 18 error analysis, 19 PCA dimensions are new)
 - `report/` `AIE323_Project5_Report_EN.pdf` (the report, 4 pages; section 7 covers the app and bonus features), `AIE323_Project5_Code_Explanation_AR.pdf` (Arabic code explanation, written before the fix pass)

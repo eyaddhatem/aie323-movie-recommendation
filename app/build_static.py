@@ -11,11 +11,13 @@ Differences from the normal app, applied only inside the bundle:
 - app.py gets a short prefix that installs numpy/pandas/scipy with micropip if stlite has not loaded them yet;
 - recsys.py uses a small NumPy row-normaliser instead of scikit-learn's (scikit-learn is not loaded in the browser).
   tests/test_static_build.py checks that both normalisers give the same result.
-No API key is ever written into the bundle: visitors paste their own Gemini key in the app.
+No API key is ever written into the bundle. To switch Gemini on for every visitor, add a file gemini_key.txt (containing only
+the key) to the Space; index.html loads it at start-up. That file is public on a static Space: use a restricted key.
 """
 import base64
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,6 +54,7 @@ for (const [path, v] of Object.entries(bundle)) {
   if (v.b64) { const bin = atob(v.b64); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); files[path] = { data: arr }; }
   else files[path] = { data: v.text };
 }
+try { const k = await fetch("gemini_key.txt", { cache: "no-store" }); if (k.ok) { const t = (await k.text()).trim(); if (t.startsWith("AIza")) files["gemini_key.txt"] = { data: t }; } } catch (e) {}
 mount({ requirements: ["pandas", "numpy", "scipy"], entrypoint: "app.py", files }, document.getElementById("root"));
 </script></body></html>'''
 
@@ -88,7 +91,7 @@ def make_bundle(root=ROOT):
 
 def build(out=os.path.join(ROOT, "app", "static", "index.html")):
     html = HEAD + json.dumps(make_bundle()) + TAIL
-    if "AIza" in html:   # Google API keys start with AIza: refuse to publish one
+    if re.search(r"AIza[0-9A-Za-z_-]{30,}", html):   # Google API keys look like AIza + 35 characters: refuse to publish one
         raise ValueError("An API key appears in the bundle; remove it before building.")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:

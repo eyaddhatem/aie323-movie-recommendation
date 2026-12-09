@@ -20,7 +20,7 @@ Open the direct app link first and let it finish loading (15-20 s) before you st
 **3:10-3:40 App: assistant tab.**
 Type: "Which model has the best NDCG@10?" then "Describe the user clusters".
 "The assistant bot answers from my result files and shows its evidence line, so every number can be checked."
-Then open "Gemini settings", paste a Gemini key, and ask "Which model should I use for a top-10 list, and why?".
+Then, with Gemini on (the caption shows "Gemini: on"), ask "Which model should I use for a top-10 list, and why?".
 "With Gemini on, the reply is conversational, but every number in it is checked against my results. If Gemini invents a number, the app throws its reply away and shows the verified answer instead."
 
 **3:40-4:00 Segments, limits, close (slides 5 and 8).**

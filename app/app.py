@@ -130,30 +130,30 @@ with tab2:
         st.caption(f"Summary: {int((cmp.change=='new').sum())} new, {int((cmp.change=='dropped').sum())} dropped, {int((cmp.change=='up').sum())} moved up, {int((cmp.change=='down').sum())} moved down.")
 
 # ------------------------------------------------------------------ Assistant
-def _server_key():
-    """Key from Streamlit secrets or the environment (server-side hosting only; never put a key in the static bundle)."""
+def _gemini_key():
+    """Gemini key, if the site owner configured one. No key box is shown to visitors.
+    Order: Streamlit secrets / GEMINI_API_KEY environment variable (server hosting), then a gemini_key.txt file next to the app
+    (static Space: the owner adds gemini_key.txt to the Space; index.html loads it at start-up). The key is never stored in this repository."""
     try:
         k = st.secrets.get("GEMINI_API_KEY", "")
     except Exception:
         k = ""
-    return k or os.environ.get("GEMINI_API_KEY", "")
+    k = k or os.environ.get("GEMINI_API_KEY", "")
+    if not k:
+        try:
+            with open(os.path.join(ROOT, "gemini_key.txt"), encoding="utf-8") as f:
+                k = f.read().strip()
+        except OSError:
+            k = ""
+    return k if k.startswith("AIza") else ""
 
 with tab3:
     st.subheader("Data-mining assistant bot")
     st.write("Chat about the dataset, the models, the clusters or your recommendations. Every question is first answered by the project's own code "
-             "from the data and saved results. With Gemini switched on, Gemini turns that verified answer into a conversational reply, and every number "
+             "from the data and saved results. When Gemini is on, it turns that verified answer into a conversational reply, and every number "
              "it writes is checked against the project results; if a number cannot be verified, the verified answer is shown instead.")
-    server_key = _server_key()
-    with st.expander("Gemini settings", expanded=not server_key):
-        if server_key:
-            st.success("Gemini is configured on the server."); user_key = ""
-        else:
-            user_key = st.text_input("Your Gemini API key (optional)", type="password", key="gemini_key",
-                                     help="Free key from aistudio.google.com. It stays in this browser tab only and is sent only to Google's Gemini API. "
-                                          "Without a key the bot still answers, using the verified assistant.")
-        gmodel = st.text_input("Gemini model", value=DEFAULT_MODEL, key="gemini_model")
-    bot = GeminiBot(A, api_key=server_key or user_key, model=gmodel)
-    st.caption("Mode: **Gemini + verified answers** ✨" if bot.enabled else "Mode: **verified assistant only** 📊 (add a Gemini key above to chat with Gemini)")
+    bot = GeminiBot(A, api_key=_gemini_key(), model=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL))
+    st.caption("Gemini: **on** ✨" if bot.enabled else "Gemini: **off** · answering with the verified assistant 📊")
     c1, c2 = st.columns([4, 1])
     ex = c1.selectbox("Example questions", ["-"] + A.examples)
     if c2.button("Clear chat", use_container_width=True): st.session_state.chat = []; st.rerun()

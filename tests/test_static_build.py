@@ -38,4 +38,10 @@ def test_numpy_normalize_matches_sklearn():
 
 
 def test_no_api_key_in_bundle(bundle):
-    assert "AIza" not in json.dumps(bundle)
+    import re
+    assert not re.search(r"AIza[0-9A-Za-z_-]{30,}", bs.HEAD + json.dumps(bundle) + bs.TAIL)
+
+
+def test_page_loads_owner_key_file_at_startup():
+    # the static page adds gemini_key.txt (if the Space has one) to the app's files before mounting
+    assert 'fetch("gemini_key.txt"' in bs.TAIL and bs.TAIL.index("gemini_key.txt") < bs.TAIL.index("mount(")
