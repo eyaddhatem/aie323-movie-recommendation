@@ -11,15 +11,29 @@ python -m pytest -q                                # tests
 ```
 `ml-1m` (ratings.dat / movies.dat) is also supported via `--data-dir`.
 
-## What it does
-**Recommendation** (`moviereco/models.py`, per-user 80/20 hold-out, validation split from train only for tuning):
-Popularity, BiasBaseline, ItemKNN (shrunk cosine on residuals), SVD (rating prediction), ImplicitSVD (top-N).
-Metrics: RMSE, MAE, Precision/Recall/NDCG@10 (relevant = held-out rating >= 4, training items excluded), catalogue coverage.
+## Run the app
+```
+MOVIELENS_DIR=data/ml-latest-small streamlit run app.py
+```
+Without the dataset the app starts in clearly-labelled demo mode on generated data. First start trains the models and writes `results/`.
+Tabs: **Recommend** (pick/rate movies, 4 methods, explanations) · **What-if simulator** (edit ratings / method / content blend, compare original vs modified) ·
+**Audience segments** · **Model results & EDA** · **Ask the data** (assistant grounded in project results, evidence table shown for every answer; set `ANTHROPIC_API_KEY` to let an LLM phrase the answer from that evidence only).
 
-**Audience mining** (`moviereco/mining.py`): user genre profiles, KMeans segmentation (k chosen by silhouette),
-segment profiles (genre lift, size, mean rating), and genre association rules (support/confidence/lift).
+## What it does (maps to the Project 5 brief)
+| Brief item | Where |
+|---|---|
+| Rating distributions, users, genres, sparsity (12 figures) | `moviereco/eda.py`, notebook section 2 |
+| User-item matrix | `moviereco/models.py` (sparse CSR), `moviereco/data.py` |
+| User-based and item-based CF | `UserKNN`, `ItemKNN` |
+| Genre content baseline | `ContentGenre` |
+| User clustering + explanation | `moviereco/mining.py` (K-Means, silhouette, genre-lift profiles), association rules |
+| Held-out evaluation | `moviereco/evaluation.py`: RMSE/MAE, Precision/Recall/NDCG@10, coverage |
+| Cold start, diversity, limitations | `cold_start_breakdown`, `diversity_novelty`, `REPORT.md` |
+| Deployment | `app.py` (Streamlit) |
+| Bonus: assistant, what-if | `moviereco/assistant.py`, "What-if simulator" tab |
 
-Outputs in `results/`: `model_metrics.csv`, `audience_segments.csv`, `user_segments.csv`, `genre_rules.csv`, `overview.png`, `segment_genre_lift.png`.
+Models are tuned on a validation split taken from the training data only. Outputs go to `results/` (CSV tables, EDA figures, `facts.json`).
 
 ## Status
-Tested end to end on synthetic MovieLens-format data only (10 passing tests). Not yet run on the real dataset.
+Everything above runs and is covered by 19 passing tests on generated MovieLens-format data. It has **not** yet been run on the real dataset,
+so `REPORT.md` has no result numbers yet and the app has not been deployed to a public URL.

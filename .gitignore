@@ -3,3 +3,5 @@ __pycache__/
 data/
 results/
 *.pyc
+notebooks/nb_eda/
+results_synthetic/

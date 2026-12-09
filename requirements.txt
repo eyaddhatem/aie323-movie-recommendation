@@ -5,3 +5,9 @@ scikit-learn
 matplotlib
 seaborn
 pytest
+streamlit
+plotly
+nbformat
+nbconvert
+ipykernel
+anthropic  # optional: lets the assistant phrase answers with an LLM (needs ANTHROPIC_API_KEY)
