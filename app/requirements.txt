@@ -8,3 +8,4 @@ streamlit
 nbformat
 jupyter
 pytest
+requests

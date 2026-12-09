@@ -9,11 +9,18 @@ Open `AIE323_Project5_Full.ipynb` from this folder with "Open with > Google Cola
 
 The notebook in this folder is saved with its outputs. Those outputs, `results/`, `figures/` and the report all come from the same single run (local run, scikit-learn 1.7.2). An earlier Colab-saved run differed slightly for the genre content model only (NDCG@10 0.020 and coverage 0.812 instead of 0.018 and 0.810); a fresh Colab run may differ in the third decimal for that model.
 
+## Gemini assistant bot (bonus)
+The "Data-mining assistant" tab is a chat bot. Each question is answered first by the grounded assistant (`src/assistant.py`); with a Gemini key, Gemini (`src/gemini_bot.py`) rewrites that verified answer conversationally, using only a facts sheet built from the project results. Every number in Gemini's reply is checked against those facts; if one cannot be traced, the verified answer is shown instead. Without a key the bot still works (verified answers only).
+- Key on the server (server-side Streamlit hosting): add `GEMINI_API_KEY` as a secret (see `.streamlit/secrets.toml.example`). Never commit the real key.
+- Static (in-browser) hosting: do not put a key in the code (anyone could read it). Each visitor can paste their own key in "Gemini settings"; it stays in their session.
+- Model: `gemini-3.5-flash-lite` by default; change it in the app or with `GEMINI_MODEL`.
+- Tests: `tests/test_gemini_bot.py` (7 tests, fake Gemini, no key needed).
+
 ## Folder map
 - `AIE323_Project5_Full.ipynb` the project notebook (with outputs)
 - `notebooks/` the three earlier notebooks (01 to 03). They are superseded by the single notebook above and kept only for history; numbers in them can differ slightly.
 - `src/` project code: `recsys.py` (split, models, metrics), `engine.py` (recommendations and What-If used by the app), `assistant.py` (grounded assistant)
-- `tests/test_project.py` the 12 unit tests (`pytest tests`, run from the project root with `src/`, `data/` and `results/` in place; the notebook does this for you)
+- `tests/test_project.py` the 12 unit tests, `tests/test_gemini_bot.py` 7 tests for the Gemini bot (`pytest tests`, run from the project root with `src/`, `data/` and `results/` in place; the notebook does this for you)
 - `results/` test metrics (`test_*.json`, `test_summary.csv`), tuning grids (UserCF, ItemCF k / shrinkage / damping, SVD factors), candidate-pool check, error analysis by user activity, movie popularity and genre, outlier sensitivity, PCA dimension comparison, clusters, What-If scenarios
 - `figures/` all plots (17 tuning grids, 18 error analysis, 19 PCA dimensions are new)
 - `report/` `AIE323_Project5_Report_EN.pdf` (the report, 4 pages), `AIE323_Project5_Code_Explanation_AR.pdf` (Arabic code explanation, written before the fix pass)
