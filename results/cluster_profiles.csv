@@ -1,0 +1,5 @@
+cluster,users,median_ratings,mean_rating,top_genres
+0,131.0,54.0,3.71,"Film-Noir (x2.93), Documentary (x2.45), Mystery (x1.57), War (x1.56)"
+1,154.0,60.5,3.506,"Musical (x1.76), Romance (x1.59), Comedy (x1.43), Children (x1.33)"
+2,236.0,54.0,3.677,"Action (x1.30), Sci-Fi (x1.29), Horror (x1.25), Thriller (x1.22)"
+3,89.0,66.0,3.813,"Animation (x2.43), IMAX (x2.32), Children (x2.00), Fantasy (x1.75)"
