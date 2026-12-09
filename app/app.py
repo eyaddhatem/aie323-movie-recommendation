@@ -148,25 +148,52 @@ def _gemini_key():
     return k if re.fullmatch(r"(AIza|AQ\.)[A-Za-z0-9_.-]{20,}", k) else ""   # Google keys: classic AIza... or the newer AQ.... format
 
 with tab3:
-    st.subheader("Data-mining assistant bot")
-    st.write("Chat about the dataset, the models, the clusters or your recommendations. Every question is first answered by the project's own code "
-             "from the data and saved results. When Gemini is on, it turns that verified answer into a conversational reply, and every number "
-             "it writes is checked against the project results; if a number cannot be verified, the verified answer is shown instead.")
     bot = GeminiBot(A, api_key=_gemini_key(), model=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL))
-    st.caption("Gemini: **on** ✨" if bot.enabled else "Gemini: **off** · answering with the verified assistant 📊")
-    c1, c2 = st.columns([4, 1])
-    ex = c1.selectbox("Example questions", ["-"] + A.examples)
-    if c2.button("Clear chat", use_container_width=True): st.session_state.chat = []; st.rerun()
-    typed = st.chat_input("Ask the assistant bot (English or Arabic)")
-    qq = typed or (ex if ex != "-" else None)
-    if qq and (not st.session_state.chat or st.session_state.chat[-1]["question"] != qq):
+    chat = st.session_state.chat
+
+    def ask(question):
+        """Answer one question and add it to the conversation (newest at the bottom)."""
         with st.spinner("Thinking..."):
-            st.session_state.chat.append(bot.reply(qq, st.session_state.chat, ratings))
-    for turn in st.session_state.chat[-10:]:
-        with st.chat_message("user"): st.write(turn["question"])
-        with st.chat_message("assistant", avatar="✨" if turn["source"] == "gemini" else "📊"):
-            st.write(turn["text"])
-            st.caption(f"Evidence: {turn['evidence']}" + (f" · {turn['note']}" if turn["note"] else ""))
+            chat.append(bot.reply(question, chat, ratings))
+
+    h1, h2 = st.columns([4, 1])
+    with h1:
+        st.subheader("💬 Assistant chat")
+        st.caption(("✨ Gemini on" if bot.enabled else "📊 Verified answers") + " · answers come only from this project's data and results"
+                   + (", and every number Gemini writes is checked against them." if bot.enabled else "."))
+    with h2:
+        st.write("")
+        if st.button("🗑️ New chat", use_container_width=True, disabled=not chat, key="new_chat"):
+            chat.clear(); st.rerun()
+
+    box = st.container(height=480, border=True)
+    with box:
+        if not chat:
+            with st.chat_message("assistant", avatar="🎬"):
+                st.markdown("**Hi! I'm the project assistant.** Ask me about the MovieLens data, the models, the audience clusters or "
+                            "your own recommendations, in English or Arabic. Pick a question below to start.")
+        for turn in chat:
+            with st.chat_message("user", avatar="🧑"):
+                st.markdown(turn["question"])
+            with st.chat_message("assistant", avatar="✨" if turn["source"] == "gemini" else "📊"):
+                st.markdown(turn["text"])
+                meta = ("Gemini, checked against the results" if turn["source"] == "gemini" else "Verified answer") + f" · Source: {turn['evidence']}"
+                st.caption(meta + (f" · {turn['note']}" if turn["note"] and turn["source"] != "gemini" else ""))
+
+    starters = A.examples[:4] if not chat else []
+    if starters:
+        cols = st.columns(2)
+        for i, q in enumerate(starters):
+            if cols[i % 2].button(q, key=f"starter_{i}", use_container_width=True):
+                ask(q); st.rerun()
+    with st.expander("More example questions"):
+        for i, q in enumerate(A.examples):
+            if st.button(q, key=f"example_{i}"):
+                ask(q); st.rerun()
+
+    typed = st.chat_input("Type your question (English or Arabic)...", key="assistant_input")
+    if typed and typed.strip():
+        ask(typed.strip()); st.rerun()
 
 # ------------------------------------------------------------------ Models & insights
 with tab4:
