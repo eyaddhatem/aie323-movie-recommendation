@@ -81,3 +81,22 @@ def test_off_topic_question_is_not_answered_from_outside_knowledge(assistant):
     # and if Gemini tried to answer with made-up figures, it is blocked
     out2 = GeminiBot(assistant, api_key="KEY", transport=fake("Tomorrow will be 27 degrees.")).reply("What is the weather tomorrow?")
     assert out2["source"] == "assistant"
+
+
+def test_browser_transport_used_in_pyodide(assistant, monkeypatch):
+    """In the static Space (Pyodide), the bot calls Gemini with the browser's XMLHttpRequest."""
+    import types, gemini_bot
+    sent = {}
+    class XHR:
+        status = 200; responseText = json.dumps({"candidates": [{"content": {"parts": [{"text": "The project results do not cover that."}]}}]})
+        def open(self, method, url, is_async): sent.update(method=method, url=url, is_async=is_async)
+        def setRequestHeader(self, k, v): sent.setdefault("headers", {})[k] = v
+        def send(self, body): sent["body"] = json.loads(body)
+    fake_js = types.SimpleNamespace(XMLHttpRequest=types.SimpleNamespace(new=XHR))
+    monkeypatch.setitem(sys.modules, "js", fake_js); monkeypatch.setattr(sys, "platform", "emscripten")
+    out = GeminiBot(assistant, api_key="KEY").reply("What is the weather tomorrow?")
+    assert out["source"] == "gemini" and sent["method"] == "POST" and sent["is_async"] is False
+    assert sent["headers"]["x-goog-api-key"] == "KEY" and "contents" in sent["body"]
+    XHR.status, XHR.responseText = 400, json.dumps({"error": {"message": "API key not valid."}})
+    out = GeminiBot(assistant, api_key="BAD").reply("How many users are there?")
+    assert out["source"] == "assistant" and "API key not valid" in out["note"]

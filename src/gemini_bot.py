@@ -89,12 +89,36 @@ def _requests_transport(url, headers, payload, timeout):
     return r.json()
 
 
+def _browser_transport(url, headers, payload, timeout):
+    """Used when the app runs in the browser (stlite / Pyodide, as on the static Hugging Face Space).
+    Python there runs in a web worker, where a synchronous XMLHttpRequest is allowed."""
+    import json
+    import js  # provided by Pyodide
+    xhr = js.XMLHttpRequest.new()
+    xhr.open("POST", url, False)
+    for k, v in headers.items():
+        xhr.setRequestHeader(k, v)
+    xhr.send(json.dumps(payload))
+    if xhr.status != 200:
+        try:
+            msg = json.loads(xhr.responseText).get("error", {}).get("message", "")
+        except Exception:
+            msg = str(xhr.responseText)[:200]
+        raise RuntimeError(f"Gemini API error {xhr.status}: {msg}")
+    return json.loads(xhr.responseText)
+
+
+def default_transport():
+    import sys
+    return _browser_transport if sys.platform == "emscripten" else _requests_transport
+
+
 class GeminiBot:
     def __init__(self, assistant, api_key=None, model=None, transport=None, timeout=30):
         self.a = assistant
         self.api_key = (api_key or "").strip() or None
         self.model = (model or DEFAULT_MODEL).strip()
-        self.transport = transport or _requests_transport
+        self.transport = transport or default_transport()
         self.timeout = timeout
         self._facts = None
 

@@ -1,8 +1,7 @@
 import os, sys
 import numpy as np, pandas as pd, streamlit as st
-import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 _here = os.path.dirname(os.path.abspath(__file__))
-for _p in (os.path.join(_here, "src"), os.path.join(os.path.dirname(_here), "src")):   # deployed layout (src next to app.py) or repo layout (app/ and src/ side by side)
+for _p in (os.path.join(_here, "src"), os.path.join(os.path.dirname(_here), "src")):   # static bundle (src/ next to app.py) or repo (app/ and src/ side by side)
     if os.path.isdir(_p): sys.path.insert(0, _p)
 from engine import Engine, MODELS, ROOT
 from assistant import Assistant
@@ -28,22 +27,25 @@ with st.sidebar:
         c1, c2 = st.columns([5, 1]); c1.write(f"{E.title[mid]}: **{rt}**")
         if c2.button("✕", key=f"rm{mid}"): ratings.pop(mid); st.rerun()
     if ratings and st.button("Clear all"): ratings.clear(); st.rerun()
-    st.divider(); st.subheader("Quick start")
+    st.divider(); st.caption("Example taste profiles are in the Recommend tab.")
     personas = {"Sci-fi fan": {"Matrix, The (1999)": 5, "Star Wars: Episode IV - A New Hope (1977)": 5, "Blade Runner (1982)": 4.5, "Alien (1979)": 4.5, "Terminator, The (1984)": 4.5},
                 "Family & animation fan": {"Toy Story (1995)": 5, "Finding Nemo (2003)": 5, "Aladdin (1992)": 4.5, "Lion King, The (1994)": 5, "Shrek (2001)": 4.5},
                 "Drama / crime fan": {"Shawshank Redemption, The (1994)": 5, "Godfather, The (1972)": 5, "Pulp Fiction (1994)": 4.5, "Fargo (1996)": 4.5, "Goodfellas (1990)": 4.5}}
-    pick = st.selectbox("Load an example taste profile", ["-"] + list(personas))
-    if pick != "-" and st.button("Load profile"):
-        ratings.clear(); name2id = {t: i for t, i in E.titles_sorted}
-        for t, v in personas[pick].items():
-            if t in name2id: ratings[name2id[t]] = float(v)
-        st.rerun()
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs(["Recommend", "What-If simulator", "Data-mining assistant", "Models & insights", "About"])
 
 # ------------------------------------------------------------------ Recommend
 with tab1:
     st.subheader("1. Tell us what you liked")
+    st.caption("Quick start: load an example taste profile")
+    pcols = st.columns(3)
+    for pcol, pname in zip(pcols, personas):
+        if pcol.button(pname, key="persona_" + pname, use_container_width=True):
+            ratings.clear(); name2id = {t: i for t, i in E.titles_sorted}
+            for t, v in personas[pname].items():
+                if t in name2id: ratings[name2id[t]] = float(v)
+            st.rerun()
+    if ratings: st.caption("Your ratings (" + str(len(ratings)) + "): " + "; ".join(E.title[m_] + " " + str(v_) for m_, v_ in list(ratings.items())[:8]))
     q = st.text_input("Search a movie title", placeholder="e.g. Matrix, Toy Story, Godfather")
     if q.strip():
         hits = E.find_movie(q.strip(), 8)
@@ -65,12 +67,12 @@ with tab1:
     st.caption(f"Model used: **{used}**")
     if rec.empty: st.warning("No movies match these filters.")
     else:
-        st.dataframe(rec[["rank", "title", "genres", "score", "n_ratings", "avg_rating"]].rename(columns={"score": "model score"}), hide_index=True, width="stretch")
+        st.dataframe(rec[["rank", "title", "genres", "score", "n_ratings", "avg_rating"]].rename(columns={"score": "model score"}), hide_index=True, use_container_width=True)
         l, r_ = st.columns(2)
         with l:
-            fig, ax = plt.subplots(figsize=(5, 3.5)); ax.barh(rec.title.str[:32][::-1], rec.score[::-1], color="#4C72B0"); ax.set_title("Model score"); st.pyplot(fig)
+            st.caption("Model score"); st.bar_chart(rec.assign(t=rec.title.str[:32]).set_index("t")["score"])
         with r_:
-            gm = E.genre_mix(rec.movieId); fig, ax = plt.subplots(figsize=(5, 3.5)); gm.head(8)[::-1].plot.barh(ax=ax, color="#DD8452"); ax.set_title("Genres in the list"); st.pyplot(fig)
+            st.caption("Genres in the list"); st.bar_chart(E.genre_mix(rec.movieId).head(8))
         if used == "ItemCF" or used == "UserCF":
             with st.expander("Why these? (item-based explanation of the top result)"):
                 ex = E.explain(ratings, int(rec.movieId.iloc[0]))
@@ -93,7 +95,7 @@ with tab2:
     st.subheader("What-If simulator")
     st.write("Change your ratings or the model settings. The real model runs twice, once on your original inputs and once on the modified ones, and the two lists are compared. "
              "**These are model associations, not causal effects**: changing a rating shows how the model's output changes, not what you would really enjoy.")
-    if len(ratings) < 3: st.info("Load an example profile in the sidebar or rate at least 3 movies first.")
+    if len(ratings) < 3: st.info("Load an example profile in the Recommend tab or rate at least 3 movies first.")
     else:
         c1, c2, c3 = st.columns(3)
         wm = c1.selectbox("Model", ["UserCF", "ItemCF", "Content (genre)", "Popularity"], key="wm")
@@ -108,7 +110,7 @@ with tab2:
             addq = st.text_input("Add a hypothetical liked/disliked movie", key="waq"); addr = st.slider("Its rating", 0.5, 5.0, 5.0, 0.5, key="war")
         with d3:
             npw = st.slider("Push toward popular movies (0 = off)", 0.0, 1.0, 0.0, 0.1, key="wpw")
-            nk = st.slider("Modified k (UserCF)", 5, 300, 30, key="wnk", disabled=(wm != "UserCF"))
+            nk = st.slider("Modified k (UserCF)", 5, 300, 120, key="wnk", disabled=(wm != "UserCF"))
             nmc = st.slider("Modified minimum ratings", 1, 100, wmc, key="wnmc")
         changes = {}
         if ch != "(none)":
@@ -120,46 +122,42 @@ with tab2:
         a, b, cmp, ov = E.whatif(wm, dict(ratings), changes, k=kk, min_count=wmc, new_k=nk if wm == "UserCF" else None, new_min_count=nmc, new_popularity_weight=npw if npw > 0 else None)
         st.metric("Overlap of the two top-10 lists (Jaccard)", f"{ov:.0%}")
         L, R = st.columns(2)
-        L.markdown("**Original**"); L.dataframe(a[["rank", "title", "score"]], hide_index=True, width="stretch")
-        R.markdown("**Modified**"); R.dataframe(b[["rank", "title", "score"]], hide_index=True, width="stretch")
-        fig, ax = plt.subplots(figsize=(8, 0.35 * len(cmp) + 1.5)); cmp = cmp.copy(); yy = np.arange(len(cmp))[::-1]
-        col = {"up": "#55A868", "down": "#C44E52", "same": "#888888", "new": "#4C72B0", "dropped": "#DD8452"}
-        for y, row in zip(yy, cmp.itertuples()):
-            ro = row.rank_original if pd.notna(row.rank_original) else 12; rm_ = row.rank_modified if pd.notna(row.rank_modified) else 12
-            ax.plot([ro, rm_], [y, y], color=col[row.change], lw=2); ax.scatter([ro], [y], facecolors="white", edgecolors=col[row.change], zorder=3); ax.scatter([rm_], [y], color=col[row.change], zorder=4)
-        ax.set_yticks(yy); ax.set_yticklabels(cmp.title.str[:36]); ax.set_xlabel("rank (1 = best; 12 = not in top 10)"); ax.invert_xaxis(); ax.set_title("Rank change: hollow dot = original, filled dot = modified"); 
-        ax.legend(handles=[plt.Line2D([0], [0], color=c, label=k) for k, c in col.items()], fontsize=7, loc="lower left"); st.pyplot(fig)
+        L.markdown("**Original**"); L.dataframe(a[["rank", "title", "score"]], hide_index=True, use_container_width=True)
+        R.markdown("**Modified**"); R.dataframe(b[["rank", "title", "score"]], hide_index=True, use_container_width=True)
+        st.dataframe(cmp[["title", "rank_original", "rank_modified", "change"]], hide_index=True, use_container_width=True)
         ga, gb = E.genre_mix(a.movieId), E.genre_mix(b.movieId); gm = pd.DataFrame({"original": ga, "modified": gb}).fillna(0).sort_values("original", ascending=False).head(8)
         st.markdown("**Genre mix of the two lists**"); st.bar_chart(gm)
         st.caption(f"Summary: {int((cmp.change=='new').sum())} new, {int((cmp.change=='dropped').sum())} dropped, {int((cmp.change=='up').sum())} moved up, {int((cmp.change=='down').sum())} moved down.")
 
 # ------------------------------------------------------------------ Assistant
-def _secret_key():
+def _server_key():
+    """Key from Streamlit secrets or the environment (server-side hosting only; never put a key in the static bundle)."""
     try:
-        return st.secrets.get("GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", "")
+        k = st.secrets.get("GEMINI_API_KEY", "")
     except Exception:
-        return os.environ.get("GEMINI_API_KEY", "")
+        k = ""
+    return k or os.environ.get("GEMINI_API_KEY", "")
 
 with tab3:
     st.subheader("Data-mining assistant bot")
-    st.write("Chat about the dataset, the models, the clusters or your recommendations. Every question is first answered by the "
-             "project's own code from the data and saved results. With Gemini on, Gemini turns that into a conversational reply, "
-             "and every number it writes is checked against the project results; if a number cannot be verified, the verified answer is shown instead.")
-    server_key = _secret_key()
+    st.write("Chat about the dataset, the models, the clusters or your recommendations. Every question is first answered by the project's own code "
+             "from the data and saved results. With Gemini switched on, Gemini turns that verified answer into a conversational reply, and every number "
+             "it writes is checked against the project results; if a number cannot be verified, the verified answer is shown instead.")
+    server_key = _server_key()
     with st.expander("Gemini settings", expanded=not server_key):
         if server_key:
-            st.success("Gemini is configured on the server.")
-            user_key = ""
+            st.success("Gemini is configured on the server."); user_key = ""
         else:
-            user_key = st.text_input("Your Gemini API key (optional, kept only in this browser session)", type="password",
-                                     help="Get a free key at aistudio.google.com. Without a key the bot still answers, using the verified assistant only.")
-        gmodel = st.text_input("Gemini model", value=DEFAULT_MODEL)
+            user_key = st.text_input("Your Gemini API key (optional)", type="password", key="gemini_key",
+                                     help="Free key from aistudio.google.com. It stays in this browser tab only and is sent only to Google's Gemini API. "
+                                          "Without a key the bot still answers, using the verified assistant.")
+        gmodel = st.text_input("Gemini model", value=DEFAULT_MODEL, key="gemini_model")
     bot = GeminiBot(A, api_key=server_key or user_key, model=gmodel)
-    st.caption("Mode: **Gemini + verified answers**" if bot.enabled else "Mode: **verified assistant only** (add a Gemini key to chat with Gemini)")
+    st.caption("Mode: **Gemini + verified answers** ✨" if bot.enabled else "Mode: **verified assistant only** 📊 (add a Gemini key above to chat with Gemini)")
     c1, c2 = st.columns([4, 1])
     ex = c1.selectbox("Example questions", ["-"] + A.examples)
-    if c2.button("Clear chat"): st.session_state.chat = []; st.rerun()
-    typed = st.chat_input("Ask the assistant bot")
+    if c2.button("Clear chat", use_container_width=True): st.session_state.chat = []; st.rerun()
+    typed = st.chat_input("Ask the assistant bot (English or Arabic)")
     qq = typed or (ex if ex != "-" else None)
     if qq and (not st.session_state.chat or st.session_state.chat[-1]["question"] != qq):
         with st.spinner("Thinking..."):
@@ -173,13 +171,14 @@ with tab3:
 # ------------------------------------------------------------------ Models & insights
 with tab4:
     st.subheader("Held-out test results (test set opened once)")
-    res = A.res.copy(); st.dataframe(res[["RMSE", "MAE", "P", "R", "NDCG", "coverage", "diversity"]].rename(columns={"P": "Precision@10", "R": "Recall@10", "NDCG": "NDCG@10"}).round(3), width="stretch")
+    res = A.res.copy(); st.dataframe(res[["RMSE", "MAE", "P", "R", "NDCG", "coverage", "diversity"]].rename(columns={"P": "Precision@10", "R": "Recall@10", "NDCG": "NDCG@10"}).round(3), use_container_width=True)
     st.caption("RMSE/MAE on all test ratings; ranking metrics at K=10 with relevant = rating >= 4, over a candidate pool of movies with >= 10 training ratings. UserCF ranks best, ItemCF predicts ratings best.")
     figs = sorted(os.listdir(os.path.join(ROOT, "figures"))); sel = st.selectbox("Figure", figs); st.image(os.path.join(ROOT, "figures", sel))
-    st.dataframe(A.clusters, hide_index=True, width="stretch")
+    st.dataframe(A.clusters, hide_index=True, use_container_width=True)
 
 with tab5:
     st.markdown("""**What this is.** A MovieLens recommender with five approaches (popularity, genre content, user-based CF, item-based CF, SVD in the notebooks), evaluated on held-out ratings.
 **How the app works.** Your ratings are folded into the real fitted models at request time; nothing is pre-computed per user.
+**Assistant bot.** Answers are computed by the project code; optional Gemini rewording is checked number by number against the project results.
 **Limits.** Small dataset; 62% of movies have fewer than 5 ratings; genre-only content is coarse; model scores are not probabilities; cold-start users get popularity until they rate 3 movies.
 See the report and notebooks in the repository for methodology and Future Work.""")
