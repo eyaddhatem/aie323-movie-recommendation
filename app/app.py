@@ -148,18 +148,25 @@ def _gemini_key():
     return k if re.fullmatch(r"(AIza|AQ\.)[A-Za-z0-9_.-]{20,}", k) else ""   # Google keys: classic AIza... or the newer AQ.... format
 
 with tab3:
-    bot = GeminiBot(A, api_key=_gemini_key(), model=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL))
+    key = _gemini_key()
+    key_rejected = bool(key) and st.session_state.get("gemini_key_rejected", False)
+    bot = GeminiBot(A, api_key="" if key_rejected else key, model=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL))
     chat = st.session_state.chat
 
     def ask(question):
         """Answer one question and add it to the conversation (newest at the bottom)."""
         with st.spinner("Thinking..."):
-            chat.append(bot.reply(question, chat, ratings))
+            out = bot.reply(question, chat, ratings)
+        chat.append(out)
+        if out.get("key_rejected"):
+            st.session_state.gemini_key_rejected = True   # stop calling Gemini with a key Google refuses
 
     h1, h2 = st.columns([4, 1])
     with h1:
         st.subheader("💬 Assistant chat")
-        st.caption(("✨ Gemini on" if bot.enabled else "📊 Verified answers") + " · answers come only from this project's data and results"
+        status = ("✨ Gemini on" if bot.enabled else
+                  "📊 Verified answers (Gemini is unavailable: Google rejected the API key)" if key_rejected else "📊 Verified answers")
+        st.caption(status + " · answers come only from this project's data and results"
                    + (", and every number Gemini writes is checked against them." if bot.enabled else "."))
     with h2:
         st.write("")

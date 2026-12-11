@@ -281,6 +281,9 @@ class GeminiBot:
             text, model = self._call(payload)
         except Exception as ex:
             base["note"] = self._friendly(ex)
+            st = getattr(ex, "status", None)
+            # the key itself is unusable (invalid, revoked or disabled): let the app stop calling Gemini this session
+            base["key_rejected"] = st in (401, 403) or (st == 400 and "key" in str(ex).lower())
             return base
         bad = ungrounded_numbers(text, context + "\n" + question)
         if bad:

@@ -152,3 +152,10 @@ def test_busy_gemini_is_retried_then_falls_back_to_other_models(assistant):
     calls = []
     out = GeminiBot(assistant, api_key="BAD", transport=_status_transport([400] * 10, calls=calls), retry_wait=0).reply("How many users are there?")
     assert out["source"] == "assistant" and len(calls) == 1 and "rejected the key" in out["note"]   # bad key: no retries
+
+
+def test_rejected_key_is_flagged_so_the_app_stops_calling_gemini(assistant):
+    out = GeminiBot(assistant, api_key="REVOKED", transport=_status_transport([401] * 5), retry_wait=0).reply("How many users are there?")
+    assert out["source"] == "assistant" and out["key_rejected"] is True and "610" in out["text"]
+    out = GeminiBot(assistant, api_key="K", transport=_status_transport([503] * 10), retry_wait=0).reply("How many users are there?")
+    assert out["key_rejected"] is False                         # busy is not a key problem
