@@ -259,7 +259,7 @@ class GeminiBot:
         if st == 429:
             return "Gemini's free quota is used up for the moment, showing the verified answer."
         if st in (400, 401, 403):
-            return f"Gemini rejected the key ({str(ex)[:120]}), showing the verified answer."
+            return "Gemini is unavailable (Google rejected the API key), so this is the verified answer."
         return f"Gemini was not reachable ({str(ex)[:120]}), showing the verified answer."
 
     def reply(self, question, history=None, my_ratings=None):

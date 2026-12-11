@@ -99,7 +99,7 @@ def test_browser_transport_used_in_pyodide(assistant, monkeypatch):
     assert sent["headers"]["x-goog-api-key"] == "KEY" and "contents" in sent["body"]
     XHR.status, XHR.responseText = 400, json.dumps({"error": {"message": "API key not valid."}})
     out = GeminiBot(assistant, api_key="BAD").reply("How many users are there?")
-    assert out["source"] == "assistant" and "API key not valid" in out["note"]
+    assert out["source"] == "assistant" and "rejected the API key" in out["note"]
 
 
 def test_greetings_get_a_friendly_help_reply(assistant):
@@ -151,7 +151,7 @@ def test_busy_gemini_is_retried_then_falls_back_to_other_models(assistant):
     assert out["source"] == "assistant" and "busy" in out["note"] and "610" in out["text"]
     calls = []
     out = GeminiBot(assistant, api_key="BAD", transport=_status_transport([400] * 10, calls=calls), retry_wait=0).reply("How many users are there?")
-    assert out["source"] == "assistant" and len(calls) == 1 and "rejected the key" in out["note"]   # bad key: no retries
+    assert out["source"] == "assistant" and len(calls) == 1 and "rejected the API key" in out["note"]   # bad key: no retries
 
 
 def test_rejected_key_is_flagged_so_the_app_stops_calling_gemini(assistant):
