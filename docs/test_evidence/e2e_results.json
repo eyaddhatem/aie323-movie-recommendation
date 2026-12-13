@@ -1,0 +1,142 @@
+[
+ {
+  "name": "T1 cold start shows popularity fallback",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "T2a search finds movies",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "T2b rating added to sidebar",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "T2c unknown title handled gracefully",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "T3 persona loads 5 ratings",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "T4 recommend with UserCF",
+  "pass": true,
+  "info": "Model used: UserCF"
+ },
+ {
+  "name": "T4 recommend with ItemCF",
+  "pass": true,
+  "info": "Model used: ItemCF"
+ },
+ {
+  "name": "T4 recommend with Content (genre)",
+  "pass": true,
+  "info": "Model used: Content (genre)"
+ },
+ {
+  "name": "T4 recommend with Popularity",
+  "pass": true,
+  "info": "Model used: Popularity"
+ },
+ {
+  "name": "T5 audience-group matching shown",
+  "pass": true,
+  "info": "Closest group: cluster 2 (Action, sci-fi and thriller fans), over-represented genres: Action (x1.30), Sci-Fi (x1.29), Ho"
+ },
+ {
+  "name": "T6 genre filter runs",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "T7a What-If baseline overlap 100% with no change",
+  "pass": true,
+  "info": "100%"
+ },
+ {
+  "name": "T7b adding Toy Story changes the list",
+  "pass": true,
+  "info": "82%"
+ },
+ {
+  "name": "T7c comparison summary shown",
+  "pass": true,
+  "info": "Summary: 1 new, 1 dropped, 4 moved up, 4 moved down."
+ },
+ {
+  "name": "T8 assistant: Which model has the best NDCG@10 and what is it?",
+  "pass": true,
+  "info": "📊 Best NDCG@10: UserCF (0.195). Ranking: UserCF 0.195, SVD 0.114, Popularity 0.096, ItemCF 0.093, Content 0.019. Verified answer · Source: results/test_*.json "
+ },
+ {
+  "name": "T8 assistant: Which genre has the highest average rating?",
+  "pass": true,
+  "info": "📊 Film-Noir has the highest mean rating (3.92, from 870 ratings). Next: War 3.81, Documentary 3.80, Crime 3.66. Small genres are rated higher because their aud"
+ },
+ {
+  "name": "T8 assistant: What is the RMSE of ItemCF?",
+  "pass": true,
+  "info": "📊 ItemCF: RMSE = 0.866. Verified answer · Source: results/test_*.json (held-out test split, opened once) · Gemini is off (no API key), showing the verified ans"
+ },
+ {
+  "name": "T8 assistant: How many movies have fewer than 5 ratings?",
+  "pass": true,
+  "info": "📊 6,074 of 9,724 rated movies (62.5%) have fewer than 5 ratings, so item-based and genre models have little evidence for them. The fewest ratings any user has "
+ },
+ {
+  "name": "T8 assistant: Recommend movies for me",
+  "pass": true,
+  "info": "📊 Based on your 5 ratings (UserCF): Star Wars: Episode V - The Empire Strikes Back (1980) (score 4.97); Star Wars: Episode VI - Return of the Jedi (1983) (scor"
+ },
+ {
+  "name": "T8 assistant: ما هو أفضل فيلم تقييما؟",
+  "pass": true,
+  "info": "📊 Highest rated movies with at least 100 ratings: Shawshank Redemption, The (1994) (4.43, 317 ratings); Godfather, The (1972) (4.29, 192 ratings); Fight Club ("
+ },
+ {
+  "name": "T8 assistant: How many ratings does Toy Story have?",
+  "pass": true,
+  "info": "📊 Toy Story (1995): 215 ratings, mean rating 3.92, genres Adventure, Animation, Children, Comedy, Fantasy. It is number 12 of 9,724 rated movies by number of r"
+ },
+ {
+  "name": "T8 assistant: Which cluster likes horror?",
+  "pass": true,
+  "info": "📊 Horror is most over-represented in cluster 2 (Action, sci-fi and thriller fans): its users give Horror 1.25 times the average share. Lift by cluster: cluster"
+ },
+ {
+  "name": "T8 assistant: What is the RMSE of a deep neural network?",
+  "pass": true,
+  "info": "📊 This project did not train a neural-network model; the evaluated models are Content, ItemCF, Popularity, SVD, UserCF. Best RMSE: ItemCF (0.866). Ranking: Ite"
+ },
+ {
+  "name": "T8 assistant: What is the weather in Cairo?",
+  "pass": true,
+  "info": "📊 I can only answer from this project's data and results, and I did not match your question to a known topic. Try one of the example questions. Verified answer"
+ },
+ {
+  "name": "T9 models table and figure shown",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "T10 about tab",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "T11 no Python exceptions on page",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "T12 no browser JS errors",
+  "pass": true,
+  "info": ""
+ }
+]

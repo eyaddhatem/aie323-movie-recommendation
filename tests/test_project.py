@@ -68,3 +68,20 @@ def test_ranking_metrics_perfect_and_empty():
     truth = {u: set(g[g.rating >= 4].movieId.map(ix.i)) for u, g in te.groupby("userId")}
     oracle = lambda u: np.array([1.0 if j in truth[u] else 0.0 for j in range(len(ix.i))])
     m, _ = ranking_metrics(oracle, tr, te, ix, min_count=0); assert m["NDCG"] > 0.99
+
+def test_assistant_movie_stats_match_raw_csv(env):
+    e, a = env; raw = pd.read_csv(os.path.join(ROOT, "data", "ratings.csv")); g = raw.groupby("movieId").rating
+    txt, _ = a.answer("How many ratings does Toy Story have?")   # used to return the dataset totals instead
+    assert txt.startswith("Toy Story (1995)") and g.size()[1] in nums(txt) and round(g.mean()[1], 2) in nums(txt)
+    assert "could not find" in a.answer("How many ratings does xyzqq have?")[0]
+
+def test_assistant_genre_cluster_matches_notebook_lift(env):
+    e, a = env; txt, _ = a.answer("Which cluster likes horror?")
+    prof = pd.read_csv(os.path.join(ROOT, "results", "cluster_profiles.csv"))
+    best = prof[prof.top_genres.str.contains("Horror")].cluster.iloc[0]   # notebook's own top-genre table
+    assert txt.startswith(f"Horror is most over-represented in cluster {best}")
+
+def test_assistant_does_not_claim_models_it_did_not_train(env):
+    e, a = env
+    for q in ["What is the RMSE of a deep neural network?", "Did you train a random forest?"]:
+        assert "did not train" in a.answer(q)[0]
