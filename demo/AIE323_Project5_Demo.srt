@@ -1,0 +1,132 @@
+1
+00:00:00,000 --> 00:00:07,500
+AIE323 Data Mining, Project 5: movie recommendation and audience mining on MovieLens (100,836 ratings, 610 users, 9,724 movies).
+
+2
+00:00:07,500 --> 00:00:15,000
+The user-movie matrix is 98.3% empty, so the task is to fill it in and build a good top-10 list for each user.
+
+3
+00:00:15,000 --> 00:00:22,500
+Ratings skew positive (mean 3.50) and the top 10% of users give almost half of all ratings, so metrics are averaged per user.
+
+4
+00:00:22,500 --> 00:00:30,000
+The median movie has only 3 ratings, so we use damped means and shrink similarities built on few shared ratings.
+
+5
+00:00:30,000 --> 00:00:37,500
+Each user's ratings are split 70/10/20. Models are fitted on training data, tuned on validation, and the test set is opened once.
+
+6
+00:00:37,500 --> 00:00:45,000
+Five models: a popularity baseline, a genre content baseline, user-based CF, item-based CF and SVD.
+
+7
+00:00:45,000 --> 00:00:52,500
+ItemCF predicts star ratings best (RMSE 0.866), but UserCF builds the best top-10 lists (NDCG@10 0.195, about twice popularity).
+
+8
+00:00:52,500 --> 00:01:00,000
+Damping predictions that have little neighbour support raised validation NDCG@10 from 0.005 to 0.116.
+
+9
+00:01:00,005 --> 00:01:05,008
+The app runs the real trained models on MovieLens: nothing is pre-computed or hard-coded.
+
+10
+00:01:05,008 --> 00:01:10,009
+With fewer than 3 ratings it falls back to damped popularity (the cold-start rule).
+
+11
+00:01:10,009 --> 00:01:17,424
+Search a movie, pick it, rate it: the rating is added to your profile in the sidebar.
+
+12
+00:01:17,424 --> 00:01:21,366
+Quick start: the Sci-fi fan profile loads 5 rated movies (Matrix, Star Wars, Blade Runner, Alien, Terminator).
+
+13
+00:01:21,366 --> 00:01:28,095
+User-based CF (best NDCG@10 on the test set) recommends Empire Strikes Back, Return of the Jedi, then well-loved classics.
+
+14
+00:01:28,095 --> 00:01:33,814
+Charts show the model score of each title and the genre mix of the list.
+
+15
+00:01:33,814 --> 00:01:41,899
+The app also places you in the closest audience group, using the same z-scored genre shares k-means was trained on.
+
+16
+00:01:41,899 --> 00:01:55,776
+Switch the model: item-based CF and the genre baseline give different lists from the same ratings.
+
+17
+00:01:55,776 --> 00:02:02,645
+Filters: only Comedy titles, and the list is recomputed live.
+
+18
+00:02:02,645 --> 00:02:07,581
+Bonus 2, What-If simulator: the real model runs twice, on the original and on the modified profile.
+
+19
+00:02:07,581 --> 00:02:10,964
+Change The Matrix from 5 stars to 1 star...
+
+20
+00:02:10,964 --> 00:02:19,692
+...only 25% of the top 10 stays (Jaccard overlap). One rating changes who your neighbours are.
+
+21
+00:02:19,692 --> 00:02:30,134
+Side by side: original vs modified list, rank changes, and the genre mix of both lists.
+
+22
+00:02:30,134 --> 00:02:35,963
+These are model associations, not causal effects on what a person would enjoy.
+
+23
+00:02:35,963 --> 00:02:39,881
+Bonus 1, assistant: every answer is computed from the data or the saved results, with its source shown.
+
+24
+00:02:39,881 --> 00:02:48,475
+Q: best model for ranking? UserCF 0.195, read from results/test_UserCF.json.
+
+25
+00:02:48,475 --> 00:02:56,622
+Q: one movie's statistics, computed from ratings.csv (215 ratings, mean 3.92).
+
+26
+00:02:56,622 --> 00:03:04,393
+Q: which audience group likes horror? Cluster 2 (lift 1.25), from the clustering results.
+
+27
+00:03:04,393 --> 00:03:12,746
+It does not invent results: we did not train a neural network, and it says so.
+
+28
+00:03:12,746 --> 00:03:21,428
+Off-topic questions are refused. With a Gemini key, Gemini only rewords verified answers and every number is checked.
+
+29
+00:03:21,428 --> 00:03:33,035
+Models & insights: the held-out test results and every figure from the notebook.
+
+30
+00:03:34,035 --> 00:03:41,535
+K-means on z-scored genre shares found four audiences: classic/documentary, romance, action/sci-fi and family/animation.
+
+31
+00:03:41,535 --> 00:03:49,035
+Silhouette is only 0.12, so we present them as tendencies, not sharp groups.
+
+32
+00:03:49,035 --> 00:03:56,535
+Main limits: random split instead of a time-based split, one seed, small data and offline metrics only.
+
+33
+00:03:56,535 --> 00:04:04,035
+Next steps, each with a metric to prove it: temporal split, hybrid CF + content for cold start, diversity re-ranking. Thank you!
+
