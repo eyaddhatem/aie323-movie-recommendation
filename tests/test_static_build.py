@@ -14,7 +14,7 @@ def bundle():
 
 def test_bundle_has_every_file_the_app_needs(bundle):
     for p in ["app.py", "src/engine.py", "src/recsys.py", "src/assistant.py", "src/gemini_bot.py",
-              "data/ratings.csv", "data/movies.csv", "results/cluster_centroids.csv", "results/cluster_profiles.csv", "results/test_UserCF.json"]:
+              "data/ratings.csv", "data/movies.csv", "results/cluster_centroids.csv", "results/cluster_profiles.csv", "results/cluster_scaler.csv", "results/test_UserCF.json"]:
         assert p in bundle
     assert any(p.startswith("figures/") and "b64" in v for p, v in bundle.items())
 

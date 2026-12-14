@@ -81,6 +81,12 @@ def test_assistant_genre_cluster_matches_notebook_lift(env):
     best = prof[prof.top_genres.str.contains("Horror")].cluster.iloc[0]   # notebook's own top-genre table
     assert txt.startswith(f"Horror is most over-represented in cluster {best}")
 
+def test_app_cluster_placement_matches_kmeans_labels(env):
+    e, _ = env; r, _ = load(os.path.join(ROOT, "data")); tr, va, _ = split_per_user(r)
+    lab = pd.read_csv(os.path.join(ROOT, "results", "user_clusters.csv"), index_col=0).cluster   # k-means labels from the notebook
+    got = pd.Series({u: e.closest_cluster(dict(zip(g.movieId, g.rating))) for u, g in pd.concat([tr, va]).groupby("userId")})
+    assert (got.reindex(lab.index) == lab).all()   # the app's placement reproduces k-means on the training users
+
 def test_assistant_does_not_claim_models_it_did_not_train(env):
     e, a = env
     for q in ["What is the RMSE of a deep neural network?", "Did you train a random forest?"]:

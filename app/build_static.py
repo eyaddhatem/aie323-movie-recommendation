@@ -36,7 +36,7 @@ NUMPY_NORMALIZE = '''def normalize(X):
 
 SRC_FILES = ["src/assistant.py", "src/engine.py", "src/gemini_bot.py", "src/recsys.py"]
 RESULT_FILES = ["test_Content.json", "test_ItemCF.json", "test_Popularity.json", "test_SVD.json", "test_UserCF.json",
-                "cluster_k.json", "cluster_centroids.csv", "cluster_profiles.csv"]
+                "cluster_k.json", "cluster_centroids.csv", "cluster_profiles.csv", "cluster_scaler.csv"]
 DATA_FILES = ["ratings.csv", "movies.csv"]
 
 HEAD = f'''<!doctype html>

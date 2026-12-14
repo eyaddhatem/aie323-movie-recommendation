@@ -79,6 +79,14 @@ class Engine:
 
     def user_ratings(self, uid): g = self.r[self.r.userId == uid]; return dict(zip(g.movieId, g.rating))
 
+    def closest_cluster(self, ratings):
+        """Audience group for a rating profile: nearest k-means centre in the same z-scored genre-share space the notebook clustered in."""
+        cent = pd.read_csv(os.path.join(ROOT, "results", "cluster_centroids.csv"), index_col=0)
+        sd = pd.read_csv(os.path.join(ROOT, "results", "cluster_scaler.csv"), index_col=0)["std"]
+        sh = pd.Series([g for i in ratings for g in (self.genres_of.get(i) or [])], dtype=object).value_counts()
+        v = (sh / max(sh.sum(), 1)).reindex(cent.columns, fill_value=0)
+        return int((((cent - v) / sd) ** 2).sum(axis=1).idxmin())   # the z-score mean cancels in the difference, only the std is needed
+
     def genre_mix(self, movie_ids):
         c = {}
         for i in movie_ids:

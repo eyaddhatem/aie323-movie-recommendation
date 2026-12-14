@@ -79,16 +79,9 @@ with tab1:
                 if ex: st.write(f"**{rec.title.iloc[0]}** is pushed up by: " + "; ".join(f"{t} (similarity {s}, contribution {c:+})" for t, s, c in ex))
                 else: st.write("No rated movie is a close neighbour of this title, so the score comes from the movie's overall average.")
     if len(ratings) >= 3:
-        g = pd.Series({E.title[i]: v for i, v in ratings.items()})
-        sh = {}
-        for mid, v in ratings.items():
-            for gn in (E.genres_of.get(mid) or []): sh[gn] = sh.get(gn, 0) + 1
-        tot = sum(sh.values()) or 1
-        cl = pd.read_csv(os.path.join(ROOT, "results", "cluster_profiles.csv")); st.subheader("3. Which audience group are you closest to?")
-        prof = pd.read_csv(os.path.join(ROOT, "results", "cluster_centroids.csv"), index_col=0)
-        v = pd.Series({gn: sh.get(gn, 0) / tot for gn in prof.columns}); d = ((prof - v) ** 2).sum(axis=1) ** .5; cid = int(d.idxmin())
-        row = cl[cl.cluster == cid].iloc[0]
-        st.write(f"Closest group: **cluster {cid} ({A.names[cid]})**, over-represented genres: {row.top_genres}. (Distance on genre-share profile; clusters are loose tendencies, silhouette about 0.12.)")
+        st.subheader("3. Which audience group are you closest to?")
+        cid = E.closest_cluster(ratings); row = A.clusters[A.clusters.cluster == cid].iloc[0]
+        st.write(f"Closest group: **cluster {cid} ({A.names[cid]})**, over-represented genres: {row.top_genres}. (Nearest k-means centre on your z-scored genre shares, the same features the clusters were built from; clusters are loose tendencies, silhouette about 0.12.)")
 
 # ------------------------------------------------------------------ What-If
 with tab2:
