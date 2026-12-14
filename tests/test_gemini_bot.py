@@ -19,7 +19,7 @@ def fake(reply_text, calls=None):
 
 
 def failing(url, headers, payload, timeout):
-    raise RuntimeError("Gemini API error 400: API key not valid")
+    raise ConnectionError("connection reset by peer")   # network failure, not an HTTP answer
 
 
 def test_number_extraction_and_grounding_check():
