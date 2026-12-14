@@ -131,7 +131,8 @@ def _status_transport(statuses, ok_text="The project results do not cover that."
     def transport(url, headers, payload, timeout):
         if calls is not None: calls.append(url.split("/models/")[1].split(":")[0])
         if seq:
-            raise GeminiHTTPError(seq.pop(0), "test error")
+            st = seq.pop(0); st, msg, reason = st if isinstance(st, tuple) else (st, "test error", "")
+            raise GeminiHTTPError(st, msg, reason)
         return {"candidates": [{"content": {"parts": [{"text": ok_text}]}}]}
     return transport
 
@@ -150,8 +151,25 @@ def test_busy_gemini_is_retried_then_falls_back_to_other_models(assistant):
     out = GeminiBot(assistant, api_key="K", transport=_status_transport([503] * 10), retry_wait=0).reply("How many users are there?")
     assert out["source"] == "assistant" and "busy" in out["note"] and "610" in out["text"]
     calls = []
-    out = GeminiBot(assistant, api_key="BAD", transport=_status_transport([400] * 10, calls=calls), retry_wait=0).reply("How many users are there?")
+    bad_key = (400, "API key not valid. Please pass a valid API key.", "API_KEY_INVALID")
+    out = GeminiBot(assistant, api_key="BAD", transport=_status_transport([bad_key] * 10, calls=calls), retry_wait=0).reply("How many users are there?")
     assert out["source"] == "assistant" and len(calls) == 1 and "rejected the API key" in out["note"]   # bad key: no retries
+    assert "not valid" in out["note"] and "aistudio.google.com/apikey" in out["note"]                  # says why and what to do
+    calls = []
+    out = GeminiBot(assistant, api_key="K", model="m1", transport=_status_transport([(400, "model not supported", "")], calls=calls), retry_wait=0).reply("What is the weather?")
+    assert out["source"] == "gemini" and calls == ["m1", FALLBACK_MODELS[0]]   # a 400 that is not about the key: next model
+
+
+def test_key_problems_are_explained(assistant):
+    from gemini_bot import GeminiHTTPError, _parse_error, key_problem
+    body = json.dumps({"error": {"code": 403, "message": "Requests from referer <empty> are blocked.", "status": "PERMISSION_DENIED",
+                                 "details": [{"reason": "API_KEY_HTTP_REFERRER_BLOCKED"}]}})
+    ex = _parse_error(403, body)
+    assert ex.reason == "API_KEY_HTTP_REFERRER_BLOCKED" and "website" in key_problem(ex)
+    assert "Generative Language API" in key_problem(GeminiHTTPError(403, "Generative Language API has not been used in project 1", "SERVICE_DISABLED"))
+    assert key_problem(GeminiHTTPError(400, "Invalid JSON payload", "")) is None
+    out = GeminiBot(assistant, api_key="K", transport=_status_transport([(403, "blocked", "API_KEY_HTTP_REFERRER_BLOCKED")] * 5), retry_wait=0).reply("How many users are there?")
+    assert out["key_rejected"] is True and "referrer" in out["note"]
 
 
 def test_rejected_key_is_flagged_so_the_app_stops_calling_gemini(assistant):

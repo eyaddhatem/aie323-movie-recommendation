@@ -153,12 +153,14 @@ with tab3:
         chat.append(out)
         if out.get("key_rejected"):
             st.session_state.gemini_key_rejected = True   # stop calling Gemini with a key Google refuses
+            st.session_state.gemini_key_problem = out.get("note", "")   # Google's reason, shown in the status line
 
     h1, h2 = st.columns([4, 1])
     with h1:
         st.subheader("💬 Assistant chat")
         status = ("✨ Gemini on" if bot.enabled else
-                  "📊 Verified answers (Gemini is unavailable: Google rejected the API key)" if key_rejected else "📊 Verified answers")
+                  "📊 Verified answers (" + (st.session_state.get("gemini_key_problem") or "Gemini is unavailable: Google rejected the API key").rstrip(".") + ")"
+                  if key_rejected else "📊 Verified answers")
         st.caption(status + " · answers come only from this project's data and results"
                    + (", and every number Gemini writes is checked against them." if bot.enabled else "."))
     with h2:
