@@ -1,8 +1,32 @@
 # AIE323 Data Mining, Project 5: Movie Recommendation & Audience Mining
-MovieLens `ml-latest-small` (100,836 ratings, 610 users, 9,724 movies). Author: Eyad Hatem.
+MovieLens `ml-latest-small` (100,836 ratings, 610 users, 9,724 movies).
+
+Team (6): Eyad Hatem [ID] · [Name, ID] · [Name, ID] · [Name, ID] · [Name, ID] · [Name, ID]
+
+[![Live app](https://img.shields.io/badge/Live%20app-Hugging%20Face-yellow)](https://huggingface.co/spaces/eyaddhatem/movie-recommendation-audience-mining)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/eyaddhatem/aie323-movie-recommendation/blob/main/AIE323_Project5_Full.ipynb)
 
 Live app (public, no install): https://huggingface.co/spaces/eyaddhatem/movie-recommendation-audience-mining
 (first load takes 15-40 s because the models are fitted in the browser)
+
+![The app: live UserCF recommendations for a sci-fi profile](demo/live_app_recommend.png)
+
+Plain-language walkthrough of the whole project (data, models, metrics, app, bonus, discussion questions): [`report/AIE323_Project5_Explained.pdf`](report/AIE323_Project5_Explained.pdf)
+
+## Where each requirement is
+| Requirement (project PDF) | Where |
+|---|---|
+| Dataset understanding, EDA (15 plots in 11 figures, each with a written interpretation) | Notebook Part 1, `figures/01` to `11` |
+| Data preparation and feature engineering decisions (missing, duplicates, outliers, encoding, scaling, leakage) | Notebook Part 1, table "Data preparation and feature engineering decisions" |
+| User-item matrix, user-based CF, item-based CF, genre content baseline, popularity baseline, SVD | `src/recsys.py`, notebook Part 2 |
+| Tuning on validation, held-out test (RMSE, MAE, Precision/Recall/NDCG@10, coverage, diversity), error analysis | Notebook Part 2, `results/` |
+| Cold start, diversity, limitations | Notebook Part 2 "Cold-start discussion", Part 4 |
+| User clustering (k-means, Ward compared) and PCA comparison | Notebook Part 3, `results/cluster_*` |
+| Five insights, limitations, prioritized future work (why, how, metric) | Notebook Part 4, report sections 8 and 9 |
+| Deployed app (rate or pick movies, live recommendations, charts, input checks) | `app/app.py`, live link above |
+| Bonus 1: assistant grounded in project results (3+ verified questions) | App tab "Data-mining assistant", `src/assistant.py`, `src/gemini_bot.py`, notebook "Bonus 1" |
+| Bonus 2: What-If simulator (3 scenarios, original vs modified) | App tab "What-If simulator", `src/engine.py`, notebook "Bonus 2", `results/whatif_scenarios.json` |
+| Report, slides, demo video, tests | `report/`, `slides/`, `demo/`, `tests/` |
 
 ## What to run (Google Colab)
 Open `AIE323_Project5_Full.ipynb` from this folder with "Open with > Google Colab", then Runtime > Run all. It is one notebook for the whole project (Part 0 setup, Part 1 EDA with outliers, Part 2 models, tuning grids, test evaluation and error analysis, Part 3 clustering, PCA dimension comparison, bonus assistant and What-If simulator, Gemini assistant bot, unit tests, deployed-app check, Part 4 insights, limitations and future work). No upload is needed: it downloads MovieLens from the public GroupLens URL and writes `src/*.py` (including the Gemini bot) and its tests itself. Only libraries Colab already has are used (numpy, pandas, scipy, scikit-learn, matplotlib, seaborn). Run time is about 8 to 12 minutes. Results are deterministic (seed 42).
@@ -13,7 +37,7 @@ The notebook in this folder is saved with its outputs. Those outputs, `results/`
 ```
 pip install -r app/requirements.txt
 streamlit run app/app.py          # needs data/ and results/ (run the notebook once first)
-python -m pytest -q tests         # 32 tests
+python -m pytest -q tests         # 33 tests
 node tests/e2e/app_e2e.js docs/test_evidence   # 28 browser checks of the running app (needs Playwright; start the app first)
 ```
 
@@ -30,11 +54,11 @@ The Space is a single static `index.html` that runs the app in the browser with 
 - `AIE323_Project5_Full.ipynb` the project notebook (with outputs)
 - `notebooks/` the three earlier notebooks (01 to 03). They are superseded by the single notebook above and kept only for history; numbers in them can differ slightly.
 - `src/` project code: `recsys.py` (split, models, metrics), `engine.py` (recommendations and What-If used by the app), `assistant.py` (grounded assistant), `gemini_bot.py` (Gemini chat bot with number check)
-- `tests/` 32 tests: `test_project.py` (15: leakage, metrics, models, assistant), `test_gemini_bot.py` (12: Gemini bot with a fake Gemini, no key needed), `test_static_build.py` (5: the Space bundle). Run `python -m pytest -q tests` from the project root with `data/` and `results/` in place; the notebook runs them for you
+- `tests/` 33 tests: `test_project.py` (16: leakage, metrics, models, assistant, app cluster placement = k-means labels), `test_gemini_bot.py` (12: Gemini bot with a fake Gemini, no key needed), `test_static_build.py` (5: the Space bundle). Run `python -m pytest -q tests` from the project root with `data/` and `results/` in place; the notebook runs them for you
 - `results/` test metrics (`test_*.json`, `test_summary.csv`), tuning grids (UserCF, ItemCF k / shrinkage / damping, SVD factors), candidate-pool check, error analysis by user activity, movie popularity and genre, outlier sensitivity, PCA dimension comparison, clusters, What-If scenarios
 - `figures/` all plots (17 tuning grids, 18 error analysis, 19 PCA dimensions are new)
-- `report/` `AIE323_Project5_Report_EN.pdf` (the report, 4 pages; section 7 covers the app and bonus features), `AIE323_Project5_Code_Explanation_AR.pdf` (Arabic code explanation, written before the fix pass)
-- `slides/` presentation (pptx and pdf); `demo/` demo script and app screenshots
+- `report/` `AIE323_Project5_Report_EN.pdf` (the report, 4 pages; section 7 covers the app and bonus features; rebuild it with `python report/build_report.py` after filling the team list at its top), `AIE323_Project5_Explained.pdf` (plain-language walkthrough and discussion questions, matches the current results), `AIE323_Project5_Code_Explanation_AR.pdf` (Arabic code explanation, written before the fix pass)
+- `slides/` presentation (pptx and pdf); `demo/` demo video (`AIE323_Project5_Demo.mp4`, captioned, about 4 min), its script and app screenshots
 - `docs/` `Project_Explanation.pdf` (and `.md`): the whole project explained simply, requirement map for both PDFs, test report and likely discussion questions; `test_evidence/` browser-test screenshots and results
 - `app/` `app.py` (the Streamlit app), `build_static.py` (builds the Space's `index.html`), `requirements.txt`
 
