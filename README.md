@@ -1,7 +1,7 @@
 # AIE323 Data Mining, Project 5: Movie Recommendation & Audience Mining
 MovieLens `ml-latest-small` (100,836 ratings, 610 users, 9,724 movies).
 
-Team (6): Eyad Hatem [ID] · [Name, ID] · [Name, ID] · [Name, ID] · [Name, ID] · [Name, ID]
+Team (6): Aly Aldein Hassan (24100421) · Yasmine Ahmed (24100664) · Eyad Hatem (24100507) · Haneen Ehab (24102094) · Amir Emil (24100316) · Youssef Islam Sayeh (24100674)
 
 [![Live app](https://img.shields.io/badge/Live%20app-Hugging%20Face-yellow)](https://huggingface.co/spaces/eyaddhatem/movie-recommendation-audience-mining)
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/eyaddhatem/aie323-movie-recommendation/blob/main/AIE323_Project5_Full.ipynb)

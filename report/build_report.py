@@ -10,7 +10,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import Image, KeepTogether, ListFlowable, ListItem, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-TEAM = ["Eyad Hatem [ID]", "[Name, ID]", "[Name, ID]", "[Name, ID]", "[Name, ID]", "[Name, ID]"]
+TEAM = ["Aly Aldein Hassan (24100421)", "Yasmine Ahmed (24100664)", "Eyad Hatem (24100507)", "Haneen Ehab (24102094)", "Amir Emil (24100316)", "Youssef Islam Sayeh (24100674)"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = "https://huggingface.co/spaces/eyaddhatem/movie-recommendation-audience-mining"
 GIT = "https://github.com/eyaddhatem/aie323-movie-recommendation"
