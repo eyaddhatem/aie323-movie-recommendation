@@ -33,6 +33,10 @@ Open `AIE323_Project5_Full.ipynb` from this folder with "Open with > Google Cola
 
 The notebook in this folder is saved with its outputs. Those outputs, `results/`, `figures/` and the report all come from the same single run (local run, scikit-learn 1.7.2). An earlier Colab-saved run differed slightly for the genre content model only (NDCG@10 0.020 and coverage 0.812 instead of 0.018 and 0.810); a fresh Colab run may differ in the third decimal for that model.
 
+## Run the app on Streamlit Community Cloud
+Deploy it in one click (sign in with GitHub): https://share.streamlit.io/deploy?repository=eyaddhatem/aie323-movie-recommendation&branch=main&mainModule=app/app.py
+Main file `app/app.py`; Streamlit Cloud installs `app/requirements.txt`. The repository has no `data/` folder, so on its first start the app downloads MovieLens ml-latest-small from GroupLens (a few seconds). For Gemini, add `GEMINI_API_KEY = "..."` under the app's Settings > Secrets. After deploying, the app has its own address, `https://<name-you-choose>.streamlit.app`.
+
 ## Run the app locally
 ```
 pip install -r app/requirements.txt

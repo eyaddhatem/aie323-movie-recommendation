@@ -9,6 +9,25 @@ from gemini_bot import GeminiBot, DEFAULT_MODEL
 
 st.set_page_config(page_title="Movie Recommendation & Audience Mining", page_icon="🎬", layout="wide")
 
+
+def _ensure_data():
+    """Download MovieLens ml-latest-small into data/ if it is missing (e.g. on Streamlit Community Cloud,
+    where the repository has no data/ folder). The static bundle and a local run after the notebook already have it."""
+    d = os.path.join(ROOT, "data")
+    if os.path.exists(os.path.join(d, "ratings.csv")) and os.path.exists(os.path.join(d, "movies.csv")):
+        return
+    import io, urllib.request, zipfile
+    os.makedirs(d, exist_ok=True)
+    url = "https://files.grouplens.org/datasets/movielens/ml-latest-small.zip"
+    with st.spinner("Downloading MovieLens ml-latest-small from GroupLens (first start only)..."):
+        z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(url, timeout=120).read()))
+        for n in ["ratings.csv", "movies.csv", "tags.csv"]:
+            with open(os.path.join(d, n), "wb") as f:
+                f.write(z.read("ml-latest-small/" + n))
+
+
+_ensure_data()
+
 @st.cache_resource(show_spinner="Fitting the models on MovieLens (about 10 seconds)...")
 def get():
     e = Engine(); return e, Assistant(e)
