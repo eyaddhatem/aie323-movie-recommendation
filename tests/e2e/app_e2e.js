@@ -72,7 +72,11 @@ function ok(name, cond, info = '') { results.push({ name, pass: !!cond, info });
               ['What is the RMSE of a deep neural network?', 'did not train'],
               ['What is the weather in Cairo?', 'I can only answer']];
   for (const [q, expect] of qs) {
-    await p.getByPlaceholder('Type your question (English or Arabic)...').fill(q); await p.keyboard.press('Enter'); await idle();
+    const prev = await p.locator('[data-testid="stChatMessage"]').last().innerText();
+    await p.getByPlaceholder('Type your question (English or Arabic)...').fill(q); await p.keyboard.press('Enter');
+    // wait for the new reply: reading right after Enter can still see the previous answer
+    await p.waitForFunction(prev => { const m = document.querySelectorAll('[data-testid="stChatMessage"]'); return m.length && m[m.length - 1].innerText !== prev; }, prev, { timeout: 60000 }).catch(() => {});
+    await idle();
     const last = await p.locator('[data-testid="stChatMessage"]').last().innerText();
     ok(`T8 assistant: ${q}`, expect ? last.includes(expect) : last.length > 20, last.replace(/\s+/g, ' ').slice(0, 160));
   }
