@@ -33,11 +33,15 @@ Open `AIE323_Project5_Full.ipynb` from this folder with "Open with > Google Cola
 
 The notebook in this folder is saved with its outputs. Those outputs, `results/`, `figures/` and the report all come from the same single run (local run, scikit-learn 1.7.2). An earlier Colab-saved run differed slightly for the genre content model only (NDCG@10 0.020 and coverage 0.812 instead of 0.018 and 0.810); a fresh Colab run may differ in the third decimal for that model.
 
+## Run the app on Streamlit Community Cloud
+Deploy it in one click (sign in with GitHub): https://share.streamlit.io/deploy?repository=eyaddhatem/aie323-movie-recommendation&branch=main&mainModule=app/app.py
+Main file `app/app.py`; Streamlit Cloud installs `app/requirements.txt`. The repository has no `data/` folder, so on its first start the app downloads MovieLens ml-latest-small from GroupLens (a few seconds). For Gemini, add `GEMINI_API_KEY = "..."` under the app's Settings > Secrets. After deploying, the app has its own address, `https://<name-you-choose>.streamlit.app`.
+
 ## Run the app locally
 ```
 pip install -r app/requirements.txt
 streamlit run app/app.py          # needs data/ and results/ (run the notebook once first)
-python -m pytest -q tests         # 33 tests
+python -m pytest -q tests         # 34 tests
 node tests/e2e/app_e2e.js docs/test_evidence   # 28 browser checks of the running app (needs Playwright; start the app first)
 ```
 
@@ -45,6 +49,7 @@ node tests/e2e/app_e2e.js docs/test_evidence   # 28 browser checks of the runnin
 The "Data-mining assistant" tab is a chat bot (English or Arabic). Each question is answered first by the grounded assistant (`src/assistant.py`), which computes the answer from the data and saved results. With a Gemini API key, `src/gemini_bot.py` lets Gemini turn that verified answer into a conversational reply, using only a facts sheet built by the same assistant code. Every number in Gemini's reply is checked against those facts; if one cannot be traced, the reply is discarded and the verified answer is shown, with a note. If Gemini is busy it retries once and then tries the next Gemini model; without a key, or if every attempt fails, the bot answers with the verified assistant, so the app always works. Arabic questions are mapped to the matching verified answer, and Gemini replies in Arabic.
 - Live (static) Space: add a file named `gemini_key.txt` to the Space containing only the key (Google keys start with `AQ.` or the older `AIza`) (Files > Add file > Create a new file). The page loads it at start-up and Gemini switches on for every visitor; there is no key box in the app. On a static Space that file is publicly readable, so use a dedicated key restricted to the Gemini API with a low quota, and delete it after grading. The key is never stored in this GitHub repository (`gemini_key.txt` is git-ignored).
 - Server hosting: set `GEMINI_API_KEY` as a secret instead (see `.streamlit/secrets.toml.example`); never commit a real key.
+- If the app says Google rejected the key, the status line now gives Google's reason and the fix: an invalid or deleted key (make a new one at aistudio.google.com/apikey), a website (HTTP referrer) restriction that blocks the Space, a key restricted to other APIs, or the Generative Language API not enabled in the key's project.
 - Model: `gemini-3.5-flash-lite` by default; change it in the app or with `GEMINI_MODEL`.
 
 ## Updating the live Space
@@ -54,10 +59,10 @@ The Space is a single static `index.html` that runs the app in the browser with 
 - `AIE323_Project5_Full.ipynb` the project notebook (with outputs)
 - `notebooks/` the three earlier notebooks (01 to 03). They are superseded by the single notebook above and kept only for history; numbers in them can differ slightly.
 - `src/` project code: `recsys.py` (split, models, metrics), `engine.py` (recommendations and What-If used by the app), `assistant.py` (grounded assistant), `gemini_bot.py` (Gemini chat bot with number check)
-- `tests/` 33 tests: `test_project.py` (16: leakage, metrics, models, assistant, app cluster placement = k-means labels), `test_gemini_bot.py` (12: Gemini bot with a fake Gemini, no key needed), `test_static_build.py` (5: the Space bundle). Run `python -m pytest -q tests` from the project root with `data/` and `results/` in place; the notebook runs them for you
+- `tests/` 34 tests: `test_project.py` (16: leakage, metrics, models, assistant, app cluster placement = k-means labels), `test_gemini_bot.py` (13: Gemini bot with a fake Gemini, no key needed), `test_static_build.py` (5: the Space bundle). Run `python -m pytest -q tests` from the project root with `data/` and `results/` in place; the notebook runs them for you
 - `results/` test metrics (`test_*.json`, `test_summary.csv`), tuning grids (UserCF, ItemCF k / shrinkage / damping, SVD factors), candidate-pool check, error analysis by user activity, movie popularity and genre, outlier sensitivity, PCA dimension comparison, clusters, What-If scenarios
 - `figures/` all plots (17 tuning grids, 18 error analysis, 19 PCA dimensions are new)
-- `report/` `AIE323_Project5_Report_EN.pdf` (the report, 4 pages; section 7 covers the app and bonus features; rebuild it with `python report/build_report.py` after filling the team list at its top), `AIE323_Project5_Explained.pdf` (plain-language walkthrough and discussion questions, matches the current results), `AIE323_Project5_Code_Explanation_AR.pdf` (Arabic code explanation, written before the fix pass)
+- `report/` `AIE323_Project5_Report_EN.pdf` (the report, 4 pages; section 7 covers the app and bonus features; rebuild it with `python report/build_report.py` after filling the team list at its top), `AIE323_Project5_Explained.pdf` (plain-language walkthrough and discussion questions, matches the current results), `AIE323_Project5_Code_Explanation_AR.pdf` (Arabic code explanation, written before the fix pass), `AIE323_Project5_Code_Explanation_EN.pdf` (the notebook explained cell by cell: what each cell does and how it is used; rebuild with `python report/build_code_explanation.py`)
 - `slides/` presentation (pptx and pdf); `demo/` demo video (`AIE323_Project5_Demo.mp4`, captioned, about 4 min), its script and app screenshots
 - `docs/` `Project_Explanation.pdf` (and `.md`): the whole project explained simply, requirement map for both PDFs, test report and likely discussion questions; `test_evidence/` browser-test screenshots and results
 - `app/` `app.py` (the Streamlit app), `build_static.py` (builds the Space's `index.html`), `requirements.txt`

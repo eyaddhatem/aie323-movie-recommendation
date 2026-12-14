@@ -132,10 +132,51 @@ def ungrounded_numbers(reply, context, always_ok=range(0, 11)):
 
 
 class GeminiHTTPError(RuntimeError):
-    """HTTP error from the Gemini API, with its status code (used to decide whether to retry)."""
-    def __init__(self, status, message):
+    """HTTP error from the Gemini API, with its status code and Google's reason code (e.g. API_KEY_INVALID)."""
+    def __init__(self, status, message, reason=""):
         super().__init__(f"Gemini API error {status}: {message}")
         self.status = int(status)
+        self.message = message or ""
+        self.reason = reason or ""
+
+
+def _parse_error(status, body):
+    """GeminiHTTPError from an error response body: keeps Google's message and its reason code."""
+    import json
+    try:
+        err = json.loads(body).get("error", {})
+        msg = err.get("message", "") or err.get("status", "")
+        reason = next((d.get("reason", "") for d in err.get("details", []) if d.get("reason")), "")
+    except Exception:
+        msg, reason = str(body)[:200], ""
+    return GeminiHTTPError(status, msg, reason)
+
+
+# Google reason codes / messages that mean the key itself cannot be used, with what the site owner should do.
+KEY_PROBLEMS = [
+    (r"API_KEY_INVALID|API key not valid", "the key is not valid (mistyped, deleted or revoked). Create a new key at "
+     "aistudio.google.com/apikey and put it in gemini_key.txt"),
+    (r"API_KEY_HTTP_REFERRER_BLOCKED|referer|referrer", "the key has a website (HTTP referrer) restriction that blocks this site. "
+     "In Google Cloud Console > Credentials, remove the restriction or add this site's address"),
+    (r"API_KEY_SERVICE_BLOCKED|API_KEY_.*BLOCKED", "the key is restricted to other APIs. In Google Cloud Console > Credentials, "
+     "allow the Generative Language API for this key"),
+    (r"SERVICE_DISABLED|has not been used in project|is disabled", "the Generative Language API is not enabled in the key's "
+     "Google Cloud project. Enable it, or create the key in aistudio.google.com/apikey"),
+    (r"API_KEY_EXPIRED|expired", "the key has expired. Create a new key at aistudio.google.com/apikey"),
+    (r"location is not supported|FAILED_PRECONDITION", "Gemini's free tier is not available in this region for this key"),
+]
+
+
+def key_problem(ex):
+    """What is wrong with the key, if the error is about the key; None for other errors (bad request, model, network)."""
+    st = getattr(ex, "status", None)
+    text = f"{getattr(ex, 'reason', '')} {getattr(ex, 'message', '')} {ex}"
+    for pat, why in KEY_PROBLEMS:
+        if re.search(pat, text, re.I):
+            return why
+    if st in (401, 403):
+        return "Google refused the key (" + (getattr(ex, "message", "") or f"HTTP {st}")[:150] + ")"
+    return None
 
 
 RETRYABLE = {429, 500, 502, 503, 504}   # busy / rate-limited / temporary server errors
@@ -145,11 +186,7 @@ def _requests_transport(url, headers, payload, timeout):
     import requests
     r = requests.post(url, headers=headers, json=payload, timeout=timeout)
     if r.status_code != 200:
-        try:
-            msg = r.json().get("error", {}).get("message", "")
-        except Exception:
-            msg = r.text[:200]
-        raise GeminiHTTPError(r.status_code, msg)
+        raise _parse_error(r.status_code, r.text)
     return r.json()
 
 
@@ -164,11 +201,9 @@ def _browser_transport(url, headers, payload, timeout):
         xhr.setRequestHeader(k, v)
     xhr.send(json.dumps(payload))
     if xhr.status != 200:
-        try:
-            msg = json.loads(xhr.responseText).get("error", {}).get("message", "")
-        except Exception:
-            msg = str(xhr.responseText)[:200]
-        raise GeminiHTTPError(xhr.status, msg)
+        if xhr.status == 0:   # the browser blocked the request (network, CORS or an ad blocker): no HTTP answer at all
+            raise RuntimeError("the browser could not reach generativelanguage.googleapis.com")
+        raise _parse_error(xhr.status, str(xhr.responseText))
     return json.loads(xhr.responseText)
 
 
@@ -243,9 +278,9 @@ class GeminiBot:
                         if attempt == 0 and i == 0:
                             time.sleep(self.retry_wait)
                         continue                      # retry / next model
-                    if ex.status == 404:
-                        break                         # model name not available: next model
-                    raise                             # bad key, bad request: no point retrying
+                    if key_problem(ex):
+                        raise                         # the key is unusable: every model would refuse it
+                    break                             # model not found / not supported for this request: next model
                 except Exception as ex:
                     last = ex
                     break
@@ -258,8 +293,11 @@ class GeminiBot:
             return "Gemini is busy right now, showing the verified answer. Try again in a minute."
         if st == 429:
             return "Gemini's free quota is used up for the moment, showing the verified answer."
-        if st in (400, 401, 403):
-            return "Gemini is unavailable (Google rejected the API key), so this is the verified answer."
+        why = key_problem(ex)
+        if why:
+            return f"Gemini is unavailable (Google rejected the API key: {why}), so this is the verified answer."
+        if st in (400, 404):
+            return f"Gemini could not answer ({(getattr(ex, 'message', '') or str(ex))[:150]}), showing the verified answer."
         return f"Gemini was not reachable ({str(ex)[:120]}), showing the verified answer."
 
     def reply(self, question, history=None, my_ratings=None):
@@ -281,9 +319,8 @@ class GeminiBot:
             text, model = self._call(payload)
         except Exception as ex:
             base["note"] = self._friendly(ex)
-            st = getattr(ex, "status", None)
-            # the key itself is unusable (invalid, revoked or disabled): let the app stop calling Gemini this session
-            base["key_rejected"] = st in (401, 403) or (st == 400 and "key" in str(ex).lower())
+            # the key itself is unusable (invalid, revoked, restricted or disabled): let the app stop calling Gemini this session
+            base["key_rejected"] = key_problem(ex) is not None
             return base
         bad = ungrounded_numbers(text, context + "\n" + question)
         if bad:
